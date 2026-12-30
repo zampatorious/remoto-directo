@@ -35,6 +35,10 @@ class SesionVidaa(
     private val oyente: OyenteTv,
     private val guardarPase: (PaseVidaa) -> Unit,
     private val crearSocket: CreadorSocket = { Socket() },
+    // La lectura ha de aguantar más que el latido, o la conexión se cae en los silencios
+    // (p. ej. mientras se mira el PIN). La tele responde a cada latido y eso la mantiene viva.
+    private val latidoS: Int = 10,
+    private val lecturaMs: Int = 30_000,
 ) : ControlTv {
     private class Conexion(val mqtt: Mqtt, val huella: String)
 
@@ -100,6 +104,7 @@ class SesionVidaa(
         }
         pase = elegido ?: throw IOException("La tele no acepta la conexión")
         mqtt = abierta!!.mqtt
+        mqtt.tiempoLectura(lecturaMs)
     }
 
     /** true si entra; si la tele rechaza la clave, cierra la conexión y devuelve false. */
@@ -107,7 +112,7 @@ class SesionVidaa(
         // Con el método fijo la tele autoriza el nombre de los temas; el de la conexión solo ha de ser único.
         val id = if (metodo == MetodoVidaa.FIJO) "${cliente}_${System.nanoTime().toString(36)}" else cliente
         try {
-            c.mqtt.conectar(id, usuario, clave)
+            c.mqtt.conectar(id, usuario, clave, latidoS)
             return true
         } catch (e: SocketTimeoutException) {
             c.mqtt.close()
@@ -222,7 +227,7 @@ class SesionVidaa(
             }
         }
         hilo.scheduleWithFixedDelay(
-            { intentar { mqtt.latido() } }, Mqtt.LATIDO_S.toLong(), Mqtt.LATIDO_S.toLong(), TimeUnit.SECONDS,
+            { intentar { mqtt.latido() } }, latidoS.toLong(), latidoS.toLong(), TimeUnit.SECONDS,
         )
         if (!conPase) {
             // Hay teles que no avisan de que muestran el PIN. Las antiguas, si callan, es que ya nos conocen.

@@ -33,6 +33,7 @@ private class VidaaFalsa(
     val servidor: ServerSocket
     var claveValida = "A1"
     var autorizado = false
+    @Volatile var latidos = 0
 
     init {
         servidor = if (!cifrada) ServerSocket(0) else {
@@ -92,6 +93,7 @@ private class VidaaFalsa(
         if (clave == claveValida) autorizado = true
         while (true) {
             val (tipo, datos) = leer()
+            if (tipo == 0xc0) { latidos++; o.write(byteArrayOf(0xd0.toByte(), 0)); o.flush() }
             if (tipo == 0x40) check(datos.contentEquals(byteArrayOf(0, 9)))
             if (tipo != 0x30) continue
             val p = DataInputStream(datos.inputStream())
@@ -225,6 +227,20 @@ class VidaaTest {
         assertThrows(IOException::class.java) {
             Identidad.desdePem(pem("PRIVATE KEY", Identidad.nueva().clave.encoded) + pem("CERTIFICATE", id.certificado.encoded))
         }
+    }
+
+    @Test fun noSeCaeEnLosSilencios() {
+        // El latido cada 1 s debe mantener viva una conexión cuya lectura vence a los 3 s.
+        val tv = tele(MetodoVidaa.MODERNO)
+        val s = SesionVidaa(null, tv.destino, MAC, emptyList(), false, oyente, {}, { Socket() }, latidoS = 1, lecturaMs = 3000)
+        abiertas += s
+        s.empezar()
+        oyente.esperar("pin:false")
+        Thread.sleep(4000) // más que la lectura y que varios latidos
+        assertTrue("se desconectó en el silencio", oyente.avisos.none { it is java.io.IOException })
+        assertTrue("no llegaron latidos", tv.latidos >= 2)
+        s.enviarCodigo("1234")
+        oyente.esperar("listo")
     }
 
     @Test fun elPuenteDistingueElTipoDeTele() {

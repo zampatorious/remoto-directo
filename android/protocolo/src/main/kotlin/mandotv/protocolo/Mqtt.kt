@@ -15,12 +15,15 @@ internal class Mqtt(private val socket: Socket) : Closeable {
     private val salida = socket.getOutputStream()
     private var siguienteId = 1
 
-    fun conectar(cliente: String, usuario: String, clave: String) {
+    /** Cambia el tiempo máximo de espera por un mensaje. */
+    fun tiempoLectura(ms: Int) { socket.soTimeout = ms }
+
+    fun conectar(cliente: String, usuario: String, clave: String, latidoS: Int) {
         paquete(0x10) {
             cadena("MQTT")
             write(4) // versión 3.1.1
             write(0xc2) // usuario, contraseña y sesión limpia
-            corto(LATIDO_S * 2)
+            corto(latidoS * 2)
             cadena(cliente)
             cadena(usuario)
             cadena(clave)
@@ -102,6 +105,4 @@ internal class Mqtt(private val socket: Socket) : Closeable {
     }
 
     override fun close() { runCatching { socket.close() } }
-
-    companion object { const val LATIDO_S = 10 }
 }
