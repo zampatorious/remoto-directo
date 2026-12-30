@@ -127,17 +127,25 @@ class MandoActivity : Activity() {
 
     override fun onStart() {
         super.onStart()
+        // Si seguimos conectados tras cambiar de app, no reconectamos: la sesión se mantuvo viva.
+        if (sesion != null) return
         reintentos = 0
         datos.ultima?.let { conectar(it) } ?: buscar()
     }
 
     override fun onStop() {
         super.onStop()
-        abandonar()
+        // No cerramos la sesión al pasar a segundo plano: así sigue conectada al cambiar de app.
+        // Solo soltamos cualquier diálogo abierto para no dejarlo colgado.
+        dialogo?.dismiss()
+        dialogo = null
     }
 
     override fun onDestroy() {
         super.onDestroy()
+        // Al cerrar la app de verdad sí soltamos la tele (no solo al cambiar de app).
+        sesion?.let { s -> Thread { runCatching { s.close() } }.start() }
+        sesion = null
         hilo.shutdown()
     }
 

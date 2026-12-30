@@ -234,11 +234,16 @@ class VidaaTest {
         val tv = tele(MetodoVidaa.MODERNO)
         val s = conectar(tv)
         oyente.esperar("pin:false"); s.enviarCodigo("1234"); oyente.esperar("listo")
+        Thread.sleep(300); tv.ordenes.clear() // descarto las órdenes de arranque
         assertTrue(s.texto("Hi 2"))
-        assertEquals("Lit_H", tv.esperar("input"))
-        assertEquals("Lit_i", tv.esperar("input"))
-        assertEquals("Lit_SPACE", tv.esperar("input"))
-        assertEquals("Lit_2", tv.esperar("input"))
+        val vistas = buildList { repeat(8) { tv.ordenes.poll(2, TimeUnit.SECONDS)?.let { add(it.first.substringAfterLast('/') to it.second) } } }
+        // Apps nativas: letra a letra por "input".
+        assertTrue("falta Lit_H", vistas.contains("input" to "Lit_H"))
+        assertTrue("falta Lit_i", vistas.contains("input" to "Lit_i"))
+        assertTrue("falta Lit_SPACE", vistas.contains("input" to "Lit_SPACE"))
+        assertTrue("falta Lit_2", vistas.contains("input" to "Lit_2"))
+        // Apps web: la cadena entera por "bwsinputdata".
+        assertTrue("falta bwsinputdata", vistas.any { it.first == "bwsinputdata" && it.second.contains("Hi 2") })
     }
 
     @Test fun teleAntiguaSinCifrarNiPases() {

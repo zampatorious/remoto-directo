@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Tema" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">@color/fondo</item>
+        <item name="android:windowBackground">@drawable/degradado_fondo</item>
         <item name="android:statusBarColor">@color/fondo</item>
         <item name="android:navigationBarColor">@color/fondo</item>
         <item name="android:colorAccent">@color/acento</item>
@@ -22,7 +22,8 @@
     <style name="Boton.Texto" />
     <style name="Boton.Principal">
         <item name="android:background">@drawable/tecla_acento</item>
-        <item name="android:padding">14dp</item>
+        <item name="android:padding">16dp</item>
+        <item name="android:textStyle">bold</item>
     </style>
 
     <style name="Tecla" parent="Boton">
@@ -33,9 +34,9 @@
         <item name="android:scaleType">center</item>
     </style>
     <style name="Flecha" parent="Boton">
-        <item name="android:layout_width">78dp</item>
-        <item name="android:layout_height">70dp</item>
-        <item name="android:layout_margin">4dp</item>
+        <item name="android:layout_width">80dp</item>
+        <item name="android:layout_height">72dp</item>
+        <item name="android:layout_margin">5dp</item>
         <item name="android:scaleType">center</item>
     </style>
     <style name="Fila">

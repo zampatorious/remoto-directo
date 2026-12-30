@@ -408,6 +408,11 @@ class SesionVidaa(
             } catch (_: RejectedExecutionException) {
             }
         }
+        // Las apps web (Movistar+ y demás BWS) no usan el teclado del sistema: la cadena entera
+        // por "bwsinputdata". Cada app escucha solo su canal, así que no se duplica el texto.
+        enviar {
+            publicar("platform_service", "actions/bwsinputdata", JSONObject().put("text", texto).put("action", "insert"))
+        }
         return true
     }
 

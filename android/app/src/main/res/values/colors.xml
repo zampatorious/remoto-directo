@@ -1,10 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="fondo">#0D1117</color>
-    <color name="tecla">#1F2733</color>
-    <color name="toque">#40FFFFFF</color>
-    <color name="texto">#F0F4F8</color>
-    <color name="suave">#A3AFBD</color>
-    <color name="acento">#2F81F7</color>
-    <color name="rojo">#C93C37</color>
+    <color name="fondo">#0A0D14</color>
+    <color name="fondo2">#121A2B</color>
+    <color name="tecla">#161D2B</color>
+    <color name="tecla2">#202B3D</color>
+    <color name="borde">#2B3850</color>
+    <color name="toque">#33FFFFFF</color>
+    <color name="texto">#EEF3FA</color>
+    <color name="suave">#90A0B8</color>
+    <color name="acento">#2F80F7</color>
+    <color name="acento2">#5AA0FF</color>
+    <color name="rojo">#E0443E</color>
+    <color name="rojo2">#B8322C</color>
 </resources>
