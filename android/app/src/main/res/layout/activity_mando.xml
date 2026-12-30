@@ -1,0 +1,278 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/raiz"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:fillViewport="true">
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+            <LinearLayout
+                android:id="@+id/panelBuscar"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:orientation="vertical"
+                android:padding="24dp">
+                <ImageView
+                    android:layout_width="72dp"
+                    android:layout_height="72dp"
+                    android:layout_gravity="center_horizontal"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_tv" />
+                <TextView
+                    android:id="@+id/estado"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="20dp"
+                    android:accessibilityLiveRegion="polite"
+                    android:gravity="center"
+                    android:textColor="@color/texto"
+                    android:textSize="18sp" />
+                <ProgressBar
+                    android:id="@+id/progreso"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_gravity="center_horizontal"
+                    android:layout_marginTop="16dp" />
+                <LinearLayout
+                    android:id="@+id/lista"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
+                <Button
+                    android:id="@+id/buscar"
+                    style="@style/Boton.Principal"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="28dp"
+                    android:text="@string/buscar" />
+                <Button
+                    android:id="@+id/ip"
+                    style="@style/Boton.Texto"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:text="@string/escribir_ip" />
+                <Button
+                    android:id="@+id/repartir"
+                    style="@style/Boton.Texto"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:text="@string/este_reparte" />
+            </LinearLayout>
+            <LinearLayout
+                android:id="@+id/panelMando"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
+                android:orientation="vertical"
+                android:padding="8dp"
+                android:visibility="gone">
+                <LinearLayout
+                    style="@style/Fila">
+                    <TextView
+                        android:id="@+id/nombreTv"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:layout_weight="1"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:text="@string/tele"
+                        android:textColor="@color/texto"
+                        android:textSize="18sp" />
+                    <Button
+                        android:id="@+id/cambiar"
+                        style="?android:attr/borderlessButtonStyle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/cambiar"
+                        android:textAllCaps="false"
+                        android:textColor="@color/suave" />
+                </LinearLayout>
+                <LinearLayout
+                    android:id="@+id/bloques"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:baselineAligned="false"
+                    android:orientation="vertical">
+                    <LinearLayout
+                        android:id="@+id/bloque1"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="6dp">
+                        <LinearLayout
+                            style="@style/Fila">
+                            <ImageButton
+                                android:id="@+id/encendido"
+                                style="@style/Tecla"
+                                android:src="@drawable/ic_encendido"
+                                android:contentDescription="@string/encendido"
+                                android:background="@drawable/tecla_roja" />
+                            <ImageButton
+                                android:id="@+id/entrada"
+                                style="@style/Tecla"
+                                android:src="@drawable/ic_entrada"
+                                android:contentDescription="@string/entrada" />
+                            <ImageButton
+                                android:id="@+id/ajustes"
+                                style="@style/Tecla"
+                                android:src="@drawable/ic_ajustes"
+                                android:contentDescription="@string/ajustes" />
+                            <ImageButton
+                                android:id="@+id/teclado"
+                                style="@style/Tecla"
+                                android:src="@drawable/ic_teclado"
+                                android:contentDescription="@string/escribir" />
+                        </LinearLayout>
+                        <LinearLayout
+                            style="@style/Fila">
+                            <ImageButton
+                                android:id="@+id/arriba"
+                                style="@style/Flecha"
+                                android:src="@drawable/ic_arriba"
+                                android:contentDescription="@string/arriba" />
+                        </LinearLayout>
+                        <LinearLayout
+                            style="@style/Fila">
+                            <ImageButton
+                                android:id="@+id/izquierda"
+                                style="@style/Flecha"
+                                android:src="@drawable/ic_izquierda"
+                                android:contentDescription="@string/izquierda" />
+                            <Button
+                                android:id="@+id/ok"
+                                style="@style/Flecha"
+                                android:background="@drawable/tecla_acento"
+                                android:text="@string/ok"
+                                android:textStyle="bold" />
+                            <ImageButton
+                                android:id="@+id/derecha"
+                                style="@style/Flecha"
+                                android:src="@drawable/ic_derecha"
+                                android:contentDescription="@string/derecha" />
+                        </LinearLayout>
+                        <LinearLayout
+                            style="@style/Fila">
+                            <ImageButton
+                                android:id="@+id/abajo"
+                                style="@style/Flecha"
+                                android:src="@drawable/ic_abajo"
+                                android:contentDescription="@string/abajo" />
+                        </LinearLayout>
+                        <LinearLayout
+                            style="@style/Fila">
+                            <ImageButton
+                                android:id="@+id/atras"
+                                style="@style/Tecla"
+                                android:src="@drawable/ic_atras"
+                                android:contentDescription="@string/atras" />
+                            <ImageButton
+                                android:id="@+id/inicio"
+                                style="@style/Tecla"
+                                android:src="@drawable/ic_inicio"
+                                android:contentDescription="@string/inicio" />
+                        </LinearLayout>
+                    </LinearLayout>
+                    <LinearLayout
+                        android:id="@+id/bloque2"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="6dp">
+                        <LinearLayout
+                            style="@style/Fila">
+                            <ImageButton
+                                android:id="@+id/volMas"
+                                style="@style/Tecla"
+                                android:src="@drawable/ic_mas"
+                                android:contentDescription="@string/vol_mas" />
+                            <ImageButton
+                                android:id="@+id/silencio"
+                                style="@style/Tecla"
+                                android:src="@drawable/ic_silencio"
+                                android:contentDescription="@string/silencio" />
+                            <ImageButton
+                                android:id="@+id/canalMas"
+                                style="@style/Tecla"
+                                android:src="@drawable/ic_mas"
+                                android:contentDescription="@string/canal_mas" />
+                        </LinearLayout>
+                        <LinearLayout
+                            style="@style/Fila">
+                            <TextView
+                                style="@style/Etiqueta"
+                                android:text="@string/vol" />
+                            <TextView
+                                android:id="@+id/volumen"
+                                style="@style/Etiqueta" />
+                            <TextView
+                                style="@style/Etiqueta"
+                                android:text="@string/can" />
+                        </LinearLayout>
+                        <LinearLayout
+                            style="@style/Fila">
+                            <ImageButton
+                                android:id="@+id/volMenos"
+                                style="@style/Tecla"
+                                android:src="@drawable/ic_menos"
+                                android:contentDescription="@string/vol_menos" />
+                            <Button
+                                android:id="@+id/numeros"
+                                style="@style/Tecla"
+                                android:text="@string/numeros" />
+                            <ImageButton
+                                android:id="@+id/canalMenos"
+                                style="@style/Tecla"
+                                android:src="@drawable/ic_menos"
+                                android:contentDescription="@string/canal_menos" />
+                        </LinearLayout>
+                        <LinearLayout
+                            style="@style/Fila">
+                            <ImageButton
+                                android:id="@+id/rebobinar"
+                                style="@style/Tecla"
+                                android:src="@drawable/ic_rebobinar"
+                                android:contentDescription="@string/rebobinar" />
+                            <ImageButton
+                                android:id="@+id/play"
+                                style="@style/Tecla"
+                                android:src="@drawable/ic_play"
+                                android:contentDescription="@string/play" />
+                            <ImageButton
+                                android:id="@+id/avanzar"
+                                style="@style/Tecla"
+                                android:src="@drawable/ic_avanzar"
+                                android:contentDescription="@string/avanzar" />
+                        </LinearLayout>
+                        <LinearLayout
+                            style="@style/Fila">
+                            <Button
+                                android:id="@+id/netflix"
+                                style="@style/Tecla"
+                                android:text="@string/netflix" />
+                            <Button
+                                android:id="@+id/youtube"
+                                style="@style/Tecla"
+                                android:text="@string/youtube" />
+                        </LinearLayout>
+                        <LinearLayout
+                            style="@style/Fila">
+                            <Button
+                                android:id="@+id/apps"
+                                style="@style/Tecla"
+                                android:text="@string/apps" />
+                        </LinearLayout>
+                    </LinearLayout>
+                </LinearLayout>
+            </LinearLayout>
+        </FrameLayout>
+    </ScrollView>
+</FrameLayout>

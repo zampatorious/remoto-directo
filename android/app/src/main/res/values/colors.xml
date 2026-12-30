@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="fondo">#0D1117</color>
+    <color name="tecla">#1F2733</color>
+    <color name="toque">#40FFFFFF</color>
+    <color name="texto">#F0F4F8</color>
+    <color name="suave">#A3AFBD</color>
+    <color name="acento">#2F81F7</color>
+    <color name="rojo">#C93C37</color>
+</resources>
