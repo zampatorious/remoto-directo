@@ -17,6 +17,12 @@ android {
         versionName = "1.3"
     }
 
+    lint {
+        // El certificado de cliente de VIDAA se incluye a propósito (ver README).
+        // Su clave privada es de VIDAA y pública en proyectos MIT; no es un secreto del usuario.
+        disable += "PackagedPrivateKey"
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
