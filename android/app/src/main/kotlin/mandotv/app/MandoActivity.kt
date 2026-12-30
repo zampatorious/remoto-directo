@@ -239,7 +239,8 @@ class MandoActivity : Activity() {
         enRed(n, {
             if (d.vidaa) {
                 SesionVidaa(
-                    datos.certificadoVidaa, d, datos.mac, datos.pases, Avisos(n, d), datos::guardarPase, red::crearSocket,
+                    datos.certificadoVidaa, d, datos.mac, datos.pases, datos.certificadoVidaaEsPropio,
+                    Avisos(n, d), datos::guardarPase, red::crearSocket,
                 )
             } else {
                 SesionTv(datos.identidad, d, datos.huellas, Avisos(n, d), recienEmparejada, red::crearSocket)

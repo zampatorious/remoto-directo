@@ -154,7 +154,7 @@ class VidaaTest {
         VidaaFalsa(m, cifrada, exige).also { abiertas += it }
 
     private fun conectar(tv: VidaaFalsa, cert: Identidad? = null, destino: Destino = tv.destino) =
-        SesionVidaa(cert, destino, MAC, pases.toList(), oyente, { p -> pases.clear(); pases += p }).also { abiertas += it; it.empezar() }
+        SesionVidaa(cert, destino, MAC, pases.toList(), cert != null, oyente, { p -> pases.clear(); pases += p }).also { abiertas += it; it.empezar() }
 
     @Test fun credencialesConocidas() {
         // Valores capturados de la app oficial, publicados en pyvidaa.

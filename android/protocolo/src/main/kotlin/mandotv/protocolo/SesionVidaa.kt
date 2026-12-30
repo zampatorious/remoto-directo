@@ -30,6 +30,8 @@ class SesionVidaa(
     private val destino: Destino,
     private val mac: String,
     pases: List<PaseVidaa>,
+    /** El [certificado] lo importó el usuario; si no, es el que trae la app. */
+    private val certificadoPropio: Boolean = false,
     private val oyente: OyenteTv,
     private val guardarPase: (PaseVidaa) -> Unit,
     private val crearSocket: CreadorSocket = { Socket() },
@@ -113,7 +115,7 @@ class SesionVidaa(
         } catch (e: IOException) {
             c.mqtt.close()
             // Con TLS 1.3, la falta de certificado no se nota hasta la primera respuesta.
-            if (certificado == null && c.huella.isNotEmpty() && e is SSLException) throw HaceFaltaCertificado()
+            if (seRechazoCert() && c.huella.isNotEmpty() && e is SSLException) throw HaceFaltaCertificado()
             if (e is CredencialesRechazadas || e is EOFException) return false
             throw e
         }
@@ -129,7 +131,7 @@ class SesionVidaa(
         tls.esperaLectura(8000)
         Conexion(Mqtt(tls.socket), tls.huellaTv)
     } catch (e: Rechazado) {
-        throw if (certificado == null) HaceFaltaCertificado() else e
+        throw if (seRechazoCert()) HaceFaltaCertificado() else e
     } catch (e: SSLException) {
         abrirSinCifrar()
     } catch (e: EOFException) {
@@ -147,6 +149,9 @@ class SesionVidaa(
             throw e
         }
     }
+
+    /** El certificado que presentamos no vale: conviene ofrecer importar otro. */
+    private fun seRechazoCert() = certificado == null || !certificadoPropio
 
     private class Ficha(val version: Int?, val hora: Long?)
 

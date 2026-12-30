@@ -67,7 +67,7 @@
     <string name="sin_enlace">Eso no lleva ningún enlace que abrir en la tele</string>
     <string name="enviado">Enviado a la tele</string>
 
-    <string name="falta_certificado">Tu tele VIDAA solo acepta mandos con el certificado de la app oficial, y esta app no lo incluye.\n\nSi tienes el certificado y su clave (archivos .pem y .key), añádelos marcando los dos a la vez. Si no, usa la app oficial «VIDAA».</string>
+    <string name="falta_certificado">Tu tele ha rechazado el certificado que trae la app. Es el de la app oficial de VIDAA, pero tu tele puede usar otro.\n\nSi tienes el certificado y su clave (archivos .pem y .key), añádelos marcando los dos a la vez. Si no, usa la app oficial «VIDAA».</string>
     <string name="certificado">Añadir certificado VIDAA</string>
     <string name="certificado_bien">Certificado añadido</string>
     <string name="certificado_malo">Esos archivos no valen. Hay que marcar a la vez el certificado (.pem) y su clave (.key).</string>

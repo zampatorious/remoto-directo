@@ -15,6 +15,7 @@ import org.json.JSONObject
 class Datos(contexto: Context) {
     private val prefs = contexto.getSharedPreferences("mando", Context.MODE_PRIVATE)
     private val archivo = File(contexto.filesDir, "identidad.p12")
+    private val recursos = contexto.resources
 
     /** La primera vez genera una clave RSA: no llamar desde el hilo de interfaz. */
     val identidad: Identidad by lazy {
@@ -60,10 +61,21 @@ class Datos(contexto: Context) {
 
     private val archivoVidaa = File(contexto.filesDir, "vidaa.p12")
 
-    /** Certificado de la app oficial, si el usuario lo ha añadido. */
+    /** true si el usuario importó su propio certificado (no el que trae la app). */
+    val certificadoVidaaEsPropio: Boolean get() = archivoVidaa.exists()
+
+    /**
+     * Certificado con el que presentarse a una tele VIDAA: el que el usuario haya
+     * importado o, si no, el de la app oficial que trae la app (muchas teles lo exigen).
+     */
     var certificadoVidaa: Identidad?
         get() = try {
-            if (archivoVidaa.exists()) Identidad.importar(archivoVidaa.readBytes()) else null
+            when {
+                archivoVidaa.exists() -> Identidad.importar(archivoVidaa.readBytes())
+                else -> recursos.openRawResource(R.raw.vidaa_cliente).use {
+                    Identidad.desdePem(it.reader().readText())
+                }
+            }
         } catch (e: Exception) {
             Log.w("MandoTv", "Certificado VIDAA ilegible", e)
             null

@@ -30,8 +30,9 @@ Compartir › Mando TV.
   de la app instalada en la tele.
 - **VIDAA** sí da la lista de apps, pero no permite abrir un título concreto ni escribir texto.
 - **Certificado VIDAA.** Muchas de estas teles solo aceptan mandos que presenten el
-  certificado de la app oficial. No se incluye aquí porque es de su propietario; si lo
-  tienes, la app permite importarlo (certificado y clave en PEM).
+  certificado de la app oficial. La app incluye uno (tomado del proyecto MIT
+  [vidaa-control](https://github.com/tombabolewski/vidaa-control); su clave privada es de
+  VIDAA, no un secreto propio). Si tu tele usa otro, puedes importarlo (certificado y clave en PEM).
 - Encender la tele solo funciona si mantiene el WiFi activo en reposo.
 
 ## Compilar
