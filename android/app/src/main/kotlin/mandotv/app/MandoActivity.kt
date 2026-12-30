@@ -63,6 +63,9 @@ class MandoActivity : Activity() {
     private var reintentos = 0
     /** Mostrando el emparejamiento de una tele VIDAA (botón de PIN visible). */
     private var emparejandoVidaa = false
+    private var enPrimerPlano = false
+    /** El servicio que mantiene viva la conexión al cambiar de app está en marcha. */
+    private var servicioVivo = false
 
     /** Película o vídeo compartido desde otra app, a la espera de que la tele esté lista. */
     private var pendiente: String? = null
@@ -115,18 +118,21 @@ class MandoActivity : Activity() {
         findViewById<View>(R.id.teclado).setOnClickListener { escribir() }
         findViewById<View>(R.id.numeros).setOnClickListener { numeros() }
         orientar(resources.configuration)
+        if (cerrarSiPiden(intent)) return
         // Al volver desde «recientes» o girar, Android repite el mismo intent: ya está atendido.
         if (guardado == null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) recibir(intent)
     }
 
     override fun onNewIntent(nuevo: Intent) {
         super.onNewIntent(nuevo)
+        if (cerrarSiPiden(nuevo)) return
         recibir(nuevo)
         if (panelMando.visibility == View.VISIBLE && sesion != null) enviarPendiente()
     }
 
     override fun onStart() {
         super.onStart()
+        enPrimerPlano = true
         // Si seguimos conectados tras cambiar de app, no reconectamos: la sesión se mantuvo viva.
         if (sesion != null) return
         reintentos = 0
@@ -135,15 +141,46 @@ class MandoActivity : Activity() {
 
     override fun onStop() {
         super.onStop()
+        enPrimerPlano = false
         // No cerramos la sesión al pasar a segundo plano: así sigue conectada al cambiar de app.
         // Solo soltamos cualquier diálogo abierto para no dejarlo colgado.
         dialogo?.dismiss()
         dialogo = null
     }
 
+    /** Arranca el servicio en primer plano para que el sistema no congele ni mate la conexión. */
+    private fun mantenerViva() {
+        if (servicioVivo || !enPrimerPlano) return // iniciar un servicio en primer plano exige estarlo
+        try {
+            startForegroundService(Intent(this, MandoService::class.java))
+            servicioVivo = true
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun soltar() {
+        if (!servicioVivo) return
+        try {
+            stopService(Intent(this, MandoService::class.java))
+        } catch (_: Exception) {
+        }
+        servicioVivo = false
+    }
+
+    /** El botón «Desconectar» del aviso: suelta la tele y cierra la app. */
+    private fun cerrarSiPiden(i: Intent): Boolean {
+        if (!i.getBooleanExtra(MandoService.CERRAR, false)) return false
+        soltar()
+        sesion?.let { s -> Thread { runCatching { s.close() } }.start() }
+        sesion = null
+        finishAndRemoveTask()
+        return true
+    }
+
     override fun onDestroy() {
         super.onDestroy()
         // Al cerrar la app de verdad sí soltamos la tele (no solo al cambiar de app).
+        soltar()
         sesion?.let { s -> Thread { runCatching { s.close() } }.start() }
         sesion = null
         hilo.shutdown()
@@ -293,6 +330,7 @@ class MandoActivity : Activity() {
             panelBuscar.visibility = View.GONE
             panelMando.visibility = View.VISIBLE
             window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            mantenerViva() // que la conexión aguante aunque el usuario cambie de app
             enviarPendiente()
         }
 
@@ -333,6 +371,7 @@ class MandoActivity : Activity() {
                 ui.postDelayed({ if (m == intento) conectar(destino) }, 1000)
             } else {
                 abandonar()
+                soltar() // no hay conexión que mantener
                 mostrarBusqueda(getString(R.string.no_conecta), false)
             }
         }

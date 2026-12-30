@@ -75,6 +75,10 @@
     <string name="modo_tactil">Táctil</string>
     <string name="modo_botones">Botones</string>
     <string name="tactil_ayuda">Desliza para moverte\ny toca para aceptar</string>
+    <string name="conexion_titulo">Conexión con la tele</string>
+    <string name="conexion_activa">Mando conectado</string>
+    <string name="conexion_texto">La tele sigue conectada aunque cambies de app.</string>
+    <string name="desconectar">Desconectar</string>
     <string name="pin_boton">Escribir el PIN</string>
     <string name="pin_sin_conexion">Se perdió la conexión. Buscando la tele otra vez para que muestre un código nuevo…</string>
     <string name="pin_ayuda">Escribe el PIN de 4 cifras que ves en la pantalla.</string>
