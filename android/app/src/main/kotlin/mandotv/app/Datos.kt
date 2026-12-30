@@ -3,8 +3,13 @@ package mandotv.app
 import android.content.Context
 import android.util.Log
 import java.io.File
+import java.security.SecureRandom
 import mandotv.protocolo.Destino
 import mandotv.protocolo.Identidad
+import mandotv.protocolo.MetodoVidaa
+import mandotv.protocolo.PaseVidaa
+import org.json.JSONArray
+import org.json.JSONObject
 
 /** Lo que se recuerda entre usos: nuestro certificado, las teles emparejadas y la última. */
 class Datos(contexto: Context) {
@@ -36,6 +41,60 @@ class Datos(contexto: Context) {
         set(v) = prefs.edit().putStringSet("apps", v.map { "${it.paquete}|${it.nombre}" }.toSet()).apply()
 
     var ultima: Destino?
-        get() = prefs.getString("host", null)?.let { if (prefs.getBoolean("puente", false)) Destino.puente(it) else Destino(it) }
-        set(d) = prefs.edit().putString("host", d?.host).putBoolean("puente", d?.porPuente == true).apply()
+        get() = prefs.getString("host", null)?.let {
+            val vidaa = prefs.getBoolean("vidaa", false)
+            if (prefs.getBoolean("puente", false)) Destino.puente(it, vidaa) else Destino.directo(it, vidaa)
+        }
+        set(d) = prefs.edit().putString("host", d?.host).putBoolean("puente", d?.porPuente == true)
+            .putBoolean("vidaa", d?.vidaa == true).apply()
+
+    // ---------- VIDAA ----------
+
+    /** Con esto nos reconoce la tele. Es inventado (marcado como local), no el del móvil. */
+    val mac: String
+        get() = prefs.getString("mac", null) ?: ByteArray(6).let { b ->
+            SecureRandom().nextBytes(b)
+            b[0] = ((b[0].toInt() and 0xfc) or 2).toByte()
+            b.joinToString(":") { "%02x".format(it.toInt() and 0xff) }
+        }.also { prefs.edit().putString("mac", it).apply() }
+
+    private val archivoVidaa = File(contexto.filesDir, "vidaa.p12")
+
+    /** Certificado de la app oficial, si el usuario lo ha añadido. */
+    var certificadoVidaa: Identidad?
+        get() = try {
+            if (archivoVidaa.exists()) Identidad.importar(archivoVidaa.readBytes()) else null
+        } catch (e: Exception) {
+            Log.w("MandoTv", "Certificado VIDAA ilegible", e)
+            null
+        }
+        set(c) { if (c == null) archivoVidaa.delete() else archivoVidaa.writeBytes(c.exportar()) }
+
+    val pases: List<PaseVidaa>
+        get() = try {
+            val l = JSONArray(prefs.getString("pases", "[]"))
+            (0 until l.length()).map { l.getJSONObject(it) }.map {
+                PaseVidaa(
+                    it.getString("huella"), MetodoVidaa.valueOf(it.getString("metodo")), it.getString("cliente"),
+                    it.getString("usuario"), it.getString("acceso"), it.getString("renovacion"), it.getLong("fecha"),
+                )
+            }
+        } catch (e: Exception) {
+            Log.w("MandoTv", "Pases ilegibles; habrá que emparejar de nuevo", e)
+            emptyList()
+        }
+
+    @Synchronized
+    fun guardarPase(p: PaseVidaa) {
+        // El más reciente primero. Varias teles pueden compartir huella: se guardan unos cuantos.
+        val otros = pases.filter { it.huella != p.huella || it.usuario != p.usuario }.take(5)
+        val l = JSONArray()
+        for (x in listOf(p) + otros) {
+            l.put(
+                JSONObject().put("huella", x.huella).put("metodo", x.metodo.name).put("cliente", x.cliente)
+                    .put("usuario", x.usuario).put("acceso", x.acceso).put("renovacion", x.renovacion).put("fecha", x.fecha),
+            )
+        }
+        prefs.edit().putString("pases", l.toString()).apply()
+    }
 }

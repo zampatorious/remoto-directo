@@ -6,6 +6,7 @@ import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.Socket
 import java.util.Collections
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 
 /**
@@ -16,21 +17,22 @@ import java.util.concurrent.Executors
  * Solo copia bytes: el cifrado y el emparejamiento son entre el mando y la tele,
  * de modo que un aparato sin emparejar no puede controlar nada a través de él.
  *
- * @param buscarTv devuelve la IP de la tele o null; se llama al empezar y si cambia de IP.
+ * @param buscarTv devuelve la IP de la tele que atiende ese puerto, o null; se llama la primera vez y si cambia de IP.
  * @param aceptar decide si se atiende una conexión según la dirección local por la que entra.
  */
 class Puente(
-    private val buscarTv: () -> String?,
+    private val buscarTv: (puerto: Int) -> String?,
     private val aceptar: (Socket) -> Boolean = { true },
     puertos: Map<Int, Int> = mapOf(
         Destino.PUENTE_MANDO to Destino.PUERTO_MANDO,
         Destino.PUENTE_EMPAREJAR to Destino.PUERTO_EMPAREJAR,
+        Destino.PUENTE_VIDAA to Destino.PUERTO_VIDAA,
     ),
 ) : Closeable {
     private val hilos = Executors.newCachedThreadPool { Thread(it, "puente").apply { isDaemon = true } }
     private val abiertos: MutableSet<Closeable> = Collections.synchronizedSet(HashSet())
     @Volatile private var cerrado = false
-    @Volatile private var tv: String? = null
+    private val teles = ConcurrentHashMap<Int, String>()
 
     init {
         try {
@@ -83,9 +85,9 @@ class Puente(
     }
 
     private fun conectarTv(puerto: Int): Socket? {
-        tv?.let { conocida -> abrir(conocida, puerto)?.let { return it } }
-        val nueva = synchronized(this) { buscarTv() } ?: return null
-        tv = nueva
+        teles[puerto]?.let { conocida -> abrir(conocida, puerto)?.let { return it } }
+        val nueva = synchronized(this) { buscarTv(puerto) } ?: return null
+        teles[puerto] = nueva
         return abrir(nueva, puerto)
     }
 

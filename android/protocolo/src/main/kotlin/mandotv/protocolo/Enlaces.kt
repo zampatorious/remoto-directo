@@ -25,3 +25,14 @@ fun enlaceParaTv(compartido: String): String? {
     }
     return video?.let { "https://www.youtube.com/watch?v=${it.groupValues[1]}" } ?: url
 }
+
+/** Paquete de la app de tele a la que pertenece un enlace, si se conoce. */
+internal fun appDelEnlace(url: String): String? {
+    val servidor = url.substringAfter("://").substringBefore('/').lowercase()
+    return when {
+        servidor.endsWith("netflix.com") -> "com.netflix.ninja"
+        servidor.endsWith("youtube.com") -> "com.google.android.youtube.tv"
+        servidor.endsWith("primevideo.com") -> "com.amazon.amazonvideo.livingroom"
+        else -> null
+    }
+}

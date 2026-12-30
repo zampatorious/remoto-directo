@@ -21,8 +21,9 @@ data class Destino(
     val host: String,
     val puertoMando: Int = PUERTO_MANDO,
     val puertoEmparejar: Int = PUERTO_EMPAREJAR,
+    val vidaa: Boolean = false,
 ) {
-    val porPuente get() = puertoMando != PUERTO_MANDO
+    val porPuente get() = puertoMando == PUENTE_MANDO || puertoMando == PUENTE_VIDAA
 
     companion object {
         const val PUERTO_MANDO = 6466
@@ -30,7 +31,16 @@ data class Destino(
         const val PUENTE_MANDO = 46466
         const val PUENTE_EMPAREJAR = 46467
 
-        fun puente(host: String) = Destino(host, PUENTE_MANDO, PUENTE_EMPAREJAR)
+        /** Las teles VIDAA lo hacen todo por un solo puerto. */
+        const val PUERTO_VIDAA = 36669
+        const val PUENTE_VIDAA = 46669
+
+        fun directo(host: String, vidaa: Boolean = false) =
+            if (vidaa) Destino(host, PUERTO_VIDAA, PUERTO_VIDAA, true) else Destino(host)
+
+        fun puente(host: String, vidaa: Boolean = false) =
+            if (vidaa) Destino(host, PUENTE_VIDAA, PUENTE_VIDAA, true)
+            else Destino(host, PUENTE_MANDO, PUENTE_EMPAREJAR)
     }
 }
 
@@ -44,13 +54,13 @@ class HaceFaltaEmparejar : IOException("Hay que emparejar el mando con la tele")
 internal class Rechazado(causa: Throwable) : IOException(causa)
 
 internal class ConexionTls(
-    identidad: Identidad,
+    identidad: Identidad?,
     host: String,
     puerto: Int,
     crearSocket: CreadorSocket,
     esperaMs: Int = 5000,
 ) : Closeable {
-    private val socket: SSLSocket
+    val socket: SSLSocket
     val certificadoTv: X509Certificate
 
     init {
@@ -64,7 +74,7 @@ internal class ConexionTls(
             override fun getAcceptedIssuers() = emptyArray<X509Certificate>()
         }
         val contexto = SSLContext.getInstance("TLS")
-        contexto.init(arrayOf(LlaveFija(identidad)), arrayOf(confianza), null)
+        contexto.init(identidad?.let { arrayOf(LlaveFija(it)) }, arrayOf(confianza), null)
 
         val base = crearSocket(host)
         try {

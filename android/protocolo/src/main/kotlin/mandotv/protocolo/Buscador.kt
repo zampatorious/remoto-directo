@@ -4,14 +4,12 @@ import java.io.IOException
 import java.net.Inet4Address
 import java.net.InetSocketAddress
 import java.net.NetworkInterface
+import java.net.SocketTimeoutException
 import java.util.concurrent.Callable
 import java.util.concurrent.Executors
 
 /** Busca teles probando el puerto del mando en la red WiFi. */
 object Buscador {
-    /** Puerto de control de las teles VIDAA, que hablan otro protocolo. */
-    const val PUERTO_VIDAA = 36669
-
     private val NO_SON_WIFI = listOf("rmnet", "ccmni", "pdp", "ppp", "tun", "v4-", "dummy", "clat")
 
     /** Direcciones IPv4 propias en redes locales (WiFi o punto de acceso), sin datos móviles ni VPN. */
@@ -45,6 +43,24 @@ object Buscador {
         } finally {
             hilos.shutdownNow()
         }
+    }
+
+    /**
+     * El puente acepta siempre, pero cuelga si no encuentra una tele de ese tipo.
+     * Si en unos segundos no ha colgado, es que hay tele al otro lado.
+     */
+    fun puenteConTele(host: String, puerto: Int, crearSocket: CreadorSocket): Boolean = try {
+        crearSocket(host).use {
+            it.connect(InetSocketAddress(host, puerto), 2000)
+            it.soTimeout = 7000
+            try {
+                it.getInputStream().read() >= 0
+            } catch (e: SocketTimeoutException) {
+                true
+            }
+        }
+    } catch (e: IOException) {
+        false
     }
 
     fun responde(host: String, puerto: Int, crearSocket: CreadorSocket, esperaMs: Int = 800): Boolean = try {

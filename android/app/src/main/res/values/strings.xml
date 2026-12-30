@@ -8,16 +8,15 @@
     <string name="elige_tele">Elige tu tele:</string>
     <string name="tele_en">Tele en %1$s</string>
     <string name="tele_por_puente">Tele a través del móvil del WiFi (%1$s)</string>
-    <string name="no_encontrada">No aparece ninguna tele con Google TV. Comprueba que está encendida y en la misma red WiFi que este dispositivo.\n\nSi el WiFi lo reparte un móvil, instala allí también esta app y activa el puente.</string>
+    <string name="no_encontrada">No aparece ninguna tele con Google TV o VIDAA. Comprueba que está encendida y en la misma red WiFi que este dispositivo.\n\nSi el WiFi lo reparte un móvil, instala allí también esta app y activa el puente.</string>
     <string name="sin_wifi">Este dispositivo no está conectado a ningún WiFi. Conéctalo a la misma red que la tele.</string>
-    <string name="es_vidaa">Parece que tu tele lleva el sistema VIDAA, que esta app no puede controlar. Usa la app oficial «VIDAA» en la misma red WiFi.</string>
     <string name="no_conecta">No se puede conectar con la tele. Comprueba que está encendida y vuelve a buscar.</string>
     <string name="buscar">Buscar la tele</string>
     <string name="escribir_ip">Escribir la IP de la tele</string>
     <string name="ip_ayuda">La verás en la tele, en Ajustes › Red e Internet.</string>
     <string name="ip_mala">Esa IP no es válida</string>
     <string name="conectar">Conectar</string>
-    <string name="este_reparte">Este móvil reparte el WiFi</string>
+    <string name="este_reparte">Repartir WiFi desde este móvil</string>
     <string name="cambiar">Cambiar</string>
     <string name="pidiendo_codigo">Mira la tele: va a mostrar un código…</string>
     <string name="codigo_titulo">Código de la tele</string>
@@ -68,15 +67,35 @@
     <string name="sin_enlace">Eso no lleva ningún enlace que abrir en la tele</string>
     <string name="enviado">Enviado a la tele</string>
 
-    <string name="puente_titulo">Móvil que reparte el WiFi</string>
-    <string name="paso1">1. Enciende el punto de acceso WiFi de este móvil.</string>
-    <string name="abrir_ajustes">Abrir ajustes del punto de acceso</string>
+    <string name="falta_certificado">Tu tele VIDAA solo acepta mandos con el certificado de la app oficial, y esta app no lo incluye.\n\nSi tienes el certificado y su clave (archivos .pem y .key), añádelos marcando los dos a la vez. Si no, usa la app oficial «VIDAA».</string>
+    <string name="certificado">Añadir certificado VIDAA</string>
+    <string name="certificado_bien">Certificado añadido</string>
+    <string name="certificado_malo">Esos archivos no valen. Hay que marcar a la vez el certificado (.pem) y su clave (.key).</string>
+    <string name="pin_ayuda">Escribe el PIN de 4 cifras que ves en la pantalla.</string>
+    <string name="pin_malo">Ese PIN no coincide. Míralo otra vez en la tele.</string>
+    <string name="texto_no">En las teles VIDAA no se puede escribir desde esta app</string>
+    <string name="apps_vidaa">Toca una app para abrirla en la tele. Las películas se eligen luego con las flechas.</string>
+    <string name="apps_sin_lista">La tele todavía no ha enviado su lista de apps. Cierra y vuelve a abrir esta ventana en unos segundos.</string>
+    <string name="apps_instaladas">Instaladas en tu tele</string>
+    <string name="enviado_app">Tu tele no permite abrir ese título directamente: se abre la app</string>
+
+    <string name="puente_titulo">Repartir WiFi</string>
+    <string name="paso1">1. Elige cómo repartir el WiFi desde este móvil.</string>
+    <string name="abrir_ajustes">WiFi con internet (ajustes del móvil)</string>
     <string name="paso2">2. Conecta a ese WiFi la tele y el otro móvil o tablet. Luego comprueba que la tele se ve.</string>
     <string name="comprobar">Comprobar la tele</string>
     <string name="tele_vista">Tele encontrada en %1$s.</string>
     <string name="paso3">3. Abre esta app en el otro dispositivo. Si allí no aparece la tele, activa el puente aquí y vuelve a buscar.</string>
     <string name="puente_empezar">Activar el puente</string>
     <string name="puente_parar">Parar el puente</string>
+    <string name="puente_parar_todo">Parar el puente y el WiFi</string>
     <string name="puente_activo">Puente activo</string>
     <string name="puente_parado">Puente parado</string>
+    <string name="wifi_crear">Crear WiFi sin internet</string>
+    <string name="wifi_apagar">Apagar el WiFi</string>
+    <string name="wifi_ayuda">Con internet podrás ver Netflix o YouTube en la tele. Sin internet solo sirve para usar el mando, y el nombre y la clave cambian cada vez.</string>
+    <string name="wifi_encendiendo">Creando el WiFi…</string>
+    <string name="wifi_datos">Nombre: %1$s\nClave: %2$s</string>
+    <string name="wifi_error">No se ha podido crear el WiFi. Apaga el punto de acceso si está encendido, activa la ubicación y vuelve a probar.</string>
+    <string name="wifi_permiso">Sin ese permiso, Android no deja crear el WiFi</string>
 </resources>

@@ -1,6 +1,5 @@
 package mandotv.protocolo
 
-import java.io.Closeable
 import java.io.IOException
 import java.net.SocketTimeoutException
 import java.util.concurrent.Executors
@@ -31,22 +30,6 @@ object Tecla {
     const val ENTRADA = 178
 }
 
-enum class Pulsacion(internal val valor: Int) { MANTENER(1), SOLTAR(2), CORTA(3) }
-
-data class Volumen(val nivel: Int, val maximo: Int, val silencio: Boolean)
-
-/** Los avisos llegan desde los hilos de red. */
-interface OyenteTv {
-    /** La tele ya acepta órdenes. */
-    fun listo(encendida: Boolean)
-    fun modelo(nombre: String)
-    fun volumen(v: Volumen)
-    /** App que hay ahora en pantalla. [nombre] puede venir vacío. */
-    fun appEnPantalla(paquete: String, nombre: String)
-    /** Se perdió la conexión sin haber llamado a close(). */
-    fun desconectada(error: IOException)
-}
-
 /**
  * Conexión abierta con la tele. El constructor bloquea mientras conecta y lanza
  * [HaceFaltaEmparejar] si la tele no está en [huellasConocidas] o nos rechaza.
@@ -60,7 +43,7 @@ class SesionTv(
     private val oyente: OyenteTv,
     recienEmparejada: Boolean = false,
     crearSocket: CreadorSocket = { java.net.Socket() },
-) : Closeable {
+) : ControlTv {
     private val conexion: ConexionTls
     private val envios = Executors.newSingleThreadExecutor { Thread(it, "tv-envio").apply { isDaemon = true } }
 
@@ -87,17 +70,15 @@ class SesionTv(
         conexion.esperaLectura(16_000)
     }
 
-    /** Empieza a escuchar a la tele. */
-    fun empezar() {
+    override fun empezar() {
         Thread({ escuchar() }, "tv-lectura").apply { isDaemon = true }.start()
     }
 
-    fun tecla(codigo: Int, pulsacion: Pulsacion = Pulsacion.CORTA) =
+    override fun tecla(codigo: Int, pulsacion: Pulsacion) =
         enviar { mensaje(10) { entero(1, codigo); entero(2, pulsacion.valor) } }
 
-    /** Escribe en el cuadro de texto que tenga el foco en la tele. */
-    fun texto(texto: String) {
-        if (texto.isEmpty()) return
+    override fun texto(texto: String): Boolean {
+        if (texto.isEmpty()) return true
         enviar {
             mensaje(21) {
                 entero(1, contadorIme)
@@ -108,13 +89,15 @@ class SesionTv(
                 }
             }
         }
+        return true
     }
 
-    /** Abre una app por su nombre de paquete. */
-    fun abrirApp(paquete: String) = abrirEnlace("market://launch?id=$paquete")
+    override fun abrirApp(id: String) { abrirEnlace("market://launch?id=$id") }
 
-    /** Abre un enlace (una película, un vídeo) en la app de la tele que lo entienda. */
-    fun abrirEnlace(url: String) = enviar { mensaje(90) { texto(1, url) } }
+    override fun abrirEnlace(url: String): Boolean {
+        enviar { mensaje(90) { texto(1, url) } }
+        return true
+    }
 
     override fun close() {
         cerrada = true

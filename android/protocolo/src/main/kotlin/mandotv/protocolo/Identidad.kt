@@ -2,13 +2,20 @@ package mandotv.protocolo
 
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
+import java.io.IOException
 import java.math.BigInteger
+import java.security.GeneralSecurityException
+import java.security.KeyFactory
 import java.security.KeyPairGenerator
 import java.security.KeyStore
 import java.security.PrivateKey
 import java.security.Signature
 import java.security.cert.CertificateFactory
 import java.security.cert.X509Certificate
+import java.security.interfaces.RSAPrivateKey
+import java.security.interfaces.RSAPublicKey
+import java.security.spec.PKCS8EncodedKeySpec
+import java.util.Base64
 
 /**
  * Certificado propio de este mando. La tele lo recuerda al emparejar, así que
@@ -37,6 +44,29 @@ class Identidad(val clave: PrivateKey, val certificado: X509Certificate) {
                 almacen.getKey(ALIAS, CLAVE_ALMACEN) as PrivateKey,
                 almacen.getCertificate(ALIAS) as X509Certificate,
             )
+        }
+
+        /** Lee un certificado y su clave RSA en formato PEM, en cualquier orden. */
+        fun desdePem(texto: String): Identidad {
+            fun bloque(tipo: String) = Regex("-----BEGIN $tipo-----([^-]+)-----END $tipo-----").find(texto)
+                ?.let { Base64.getMimeDecoder().decode(it.groupValues[1]) }
+            val cert = bloque("CERTIFICATE") ?: throw IOException("Falta el certificado")
+            val pkcs8 = bloque("PRIVATE KEY")
+                ?: bloque("RSA PRIVATE KEY")?.let {
+                    secuencia(entero(BigInteger.ZERO), secuencia(oid(1, 2, 840, 113549, 1, 1, 1), der(0x05)), der(0x04, it))
+                }
+                ?: throw IOException("Falta la clave privada")
+            try {
+                val x509 = CertificateFactory.getInstance("X.509")
+                    .generateCertificate(ByteArrayInputStream(cert)) as X509Certificate
+                val clave = KeyFactory.getInstance("RSA").generatePrivate(PKCS8EncodedKeySpec(pkcs8))
+                if ((clave as RSAPrivateKey).modulus != (x509.publicKey as? RSAPublicKey)?.modulus) {
+                    throw IOException("La clave no es la de ese certificado")
+                }
+                return Identidad(clave, x509)
+            } catch (e: GeneralSecurityException) {
+                throw IOException("Certificado o clave no válidos", e)
+            }
         }
 
         fun nueva(nombre: String = "mando-tv"): Identidad {

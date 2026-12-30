@@ -2,6 +2,7 @@ package mandotv.app
 
 import android.app.Activity
 import android.app.AlertDialog
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.res.Configuration
 import android.os.Build
@@ -10,6 +11,7 @@ import android.os.Handler
 import android.os.Looper
 import android.text.InputFilter
 import android.text.InputType
+import android.util.Log
 import android.view.HapticFeedbackConstants
 import android.view.KeyEvent
 import android.view.MotionEvent
@@ -26,14 +28,20 @@ import android.widget.TextView
 import android.widget.Toast
 import java.io.IOException
 import java.util.concurrent.Executors
+import java.util.concurrent.FutureTask
 import mandotv.protocolo.Buscador
 import mandotv.protocolo.CodigoIncorrecto
+import mandotv.protocolo.ControlTv
 import mandotv.protocolo.Destino
 import mandotv.protocolo.Emparejador
+import mandotv.protocolo.HaceFaltaCertificado
 import mandotv.protocolo.HaceFaltaEmparejar
+import mandotv.protocolo.Identidad
+import mandotv.protocolo.Opcion
 import mandotv.protocolo.OyenteTv
 import mandotv.protocolo.Pulsacion
 import mandotv.protocolo.SesionTv
+import mandotv.protocolo.SesionVidaa
 import mandotv.protocolo.Tecla
 import mandotv.protocolo.Volumen
 import mandotv.protocolo.enlaceParaTv
@@ -46,7 +54,9 @@ class MandoActivity : Activity() {
 
     /** Cambia al empezar algo nuevo o salir; lo que llegue de un intento anterior se descarta. */
     private var intento = 0
-    private var sesion: SesionTv? = null
+    private var sesion: ControlTv? = null
+    private var appsTele = emptyList<Opcion>()
+    private var entradas = emptyList<Opcion>()
     private var emparejador: Emparejador? = null
     private var dialogo: AlertDialog? = null
     private var reintentos = 0
@@ -87,12 +97,14 @@ class MandoActivity : Activity() {
             R.id.ok to Tecla.OK, R.id.atras to Tecla.ATRAS, R.id.inicio to Tecla.INICIO,
             R.id.encendido to Tecla.ENCENDIDO, R.id.silencio to Tecla.SILENCIO,
             R.id.play to Tecla.PLAY_PAUSA, R.id.rebobinar to Tecla.REBOBINAR,
-            R.id.avanzar to Tecla.AVANZAR, R.id.entrada to Tecla.ENTRADA, R.id.ajustes to Tecla.AJUSTES,
+            R.id.avanzar to Tecla.AVANZAR, R.id.ajustes to Tecla.AJUSTES,
         ).forEach { (id, tecla) -> pulsar(findViewById(id), tecla) }
         for ((id, i) in listOf(R.id.netflix to 0, R.id.youtube to 1)) {
             findViewById<View>(id).setOnClickListener { sesion?.abrirApp(APPS_CONOCIDAS[i].paquete) }
         }
         findViewById<View>(R.id.apps).setOnClickListener { apps() }
+        findViewById<View>(R.id.entrada).setOnClickListener { cambiarEntrada() }
+        findViewById<View>(R.id.certificado).setOnClickListener { elegirCertificado() }
         findViewById<View>(R.id.teclado).setOnClickListener { escribir() }
         findViewById<View>(R.id.numeros).setOnClickListener { numeros() }
         orientar(resources.configuration)
@@ -151,6 +163,10 @@ class MandoActivity : Activity() {
         dialogo = null
         sesion?.close()
         sesion = null
+        appsTele = emptyList()
+        entradas = emptyList()
+        volumen.text = ""
+        nombreTv.setText(R.string.tele)
         cerrarEmparejador()
         window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         return ++intento
@@ -169,28 +185,31 @@ class MandoActivity : Activity() {
         panelMando.visibility = View.GONE
         panelBuscar.visibility = View.VISIBLE
         lista.removeAllViews()
+        findViewById<View>(R.id.certificado).visibility = View.GONE
         estado.text = texto
         progreso.visibility = if (ocupado) View.VISIBLE else View.GONE
     }
 
-    private class Hallazgo(val teles: List<Destino>, val vidaa: Boolean, val hayRed: Boolean)
+    private class Hallazgo(val teles: List<Destino>, val hayRed: Boolean)
 
     private fun buscar(conectarSiHayUna: Boolean = true) {
         val n = abandonar()
         mostrarBusqueda(getString(R.string.buscando), true)
         enRed(n, {
             val locales = Buscador.direccionesLocales()
-            val directas = Buscador.buscar(locales = locales, crearSocket = red::crearSocket).map { Destino(it) }
-            val teles = directas.ifEmpty {
-                red.puertasDeEnlace()
-                    .filter { Buscador.responde(it, Destino.PUENTE_MANDO, red::crearSocket, 2000) }
-                    .map { Destino.puente(it) }
+            val conVidaa = FutureTask {
+                Buscador.buscar(Destino.PUERTO_VIDAA, locales, red::crearSocket).map { Destino.directo(it, vidaa = true) }
             }
-            val vidaa = teles.isEmpty() &&
-                Buscador.buscar(Buscador.PUERTO_VIDAA, locales, red::crearSocket).isNotEmpty()
-            Hallazgo(teles, vidaa, locales.isNotEmpty())
+            Thread(conVidaa).start()
+            val conGoogle = Buscador.buscar(Destino.PUERTO_MANDO, locales, red::crearSocket).map { Destino.directo(it) }
+            val teles = (conGoogle + conVidaa.get()).ifEmpty {
+                red.puertasDeEnlace()
+                    .flatMap { listOf(Destino.puente(it), Destino.puente(it, vidaa = true)) }
+                    .filter { Buscador.puenteConTele(it.host, it.puertoMando, red::crearSocket) }
+            }
+            Hallazgo(teles, locales.isNotEmpty())
         }) { r ->
-            val h = r.getOrDefault(Hallazgo(emptyList(), vidaa = false, hayRed = false))
+            val h = r.getOrDefault(Hallazgo(emptyList(), hayRed = false))
             if (h.teles.size == 1 && conectarSiHayUna) {
                 conectar(h.teles[0], buscarSiFalla = false)
                 return@enRed
@@ -199,7 +218,6 @@ class MandoActivity : Activity() {
                 getString(
                     when {
                         h.teles.isNotEmpty() -> R.string.elige_tele
-                        h.vidaa -> R.string.es_vidaa
                         h.hayRed -> R.string.no_encontrada
                         else -> R.string.sin_wifi
                     },
@@ -219,16 +237,26 @@ class MandoActivity : Activity() {
         val n = abandonar()
         mostrarBusqueda(getString(R.string.conectando), true)
         enRed(n, {
-            SesionTv(datos.identidad, d, datos.huellas, Avisos(n, d), recienEmparejada, red::crearSocket)
+            if (d.vidaa) {
+                SesionVidaa(
+                    datos.certificadoVidaa, d, datos.mac, datos.pases, Avisos(n, d), datos::guardarPase, red::crearSocket,
+                )
+            } else {
+                SesionTv(datos.identidad, d, datos.huellas, Avisos(n, d), recienEmparejada, red::crearSocket)
+            }
         }) { r ->
             r.onSuccess {
                 sesion = it
-                datos.recordarHuella(it.huellaTv)
+                if (it is SesionTv) datos.recordarHuella(it.huellaTv)
                 datos.ultima = d
                 it.empezar()
             }.onFailure { e ->
                 when {
                     e is HaceFaltaEmparejar && !recienEmparejada -> emparejar(d)
+                    e is HaceFaltaCertificado -> {
+                        mostrarBusqueda(getString(R.string.falta_certificado), false)
+                        findViewById<View>(R.id.certificado).visibility = View.VISIBLE
+                    }
                     buscarSiFalla -> buscar() // puede haber cambiado de IP
                     else -> mostrarBusqueda(getString(R.string.no_conecta), false)
                 }
@@ -241,6 +269,7 @@ class MandoActivity : Activity() {
 
         override fun listo(encendida: Boolean) = siVigente {
             reintentos = 0
+            dialogo?.dismiss()
             panelBuscar.visibility = View.GONE
             panelMando.visibility = View.VISIBLE
             window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -252,7 +281,7 @@ class MandoActivity : Activity() {
         }
 
         override fun appEnPantalla(paquete: String, nombre: String) = siVigente {
-            if (esDelSistema(paquete)) return@siVigente
+            if (destino.vidaa || esDelSistema(paquete)) return@siVigente
             val app = AppTv(
                 APPS_CONOCIDAS.find { it.paquete == paquete }?.nombre ?: nombre.ifEmpty { paquete },
                 paquete,
@@ -268,6 +297,12 @@ class MandoActivity : Activity() {
                 else -> ""
             }
         }
+
+        override fun pideCodigo(anteriorIncorrecto: Boolean) = siVigente { pedirPin(anteriorIncorrecto) }
+
+        override fun apps(instaladas: List<Opcion>) = siVigente { appsTele = instaladas }
+
+        override fun entradas(lista: List<Opcion>) = siVigente { entradas = lista }
 
         override fun desconectada(error: IOException) = siVigente {
             if (error is HaceFaltaEmparejar) {
@@ -347,6 +382,71 @@ class MandoActivity : Activity() {
         )
     }
 
+    /** PIN de cuatro cifras de las teles VIDAA. */
+    private fun pedirPin(mal: Boolean) {
+        mostrarBusqueda(getString(R.string.pidiendo_codigo), true)
+        val campo = EditText(this).apply {
+            inputType = InputType.TYPE_CLASS_NUMBER
+            filters = arrayOf(InputFilter.LengthFilter(4))
+            hint = "1234"
+            textSize = 28f
+            letterSpacing = 0.3f
+            textAlignment = View.TEXT_ALIGNMENT_CENTER
+        }
+        mostrarDialogo(
+            AlertDialog.Builder(this)
+                .setTitle(R.string.codigo_titulo)
+                .setMessage(if (mal) R.string.pin_malo else R.string.pin_ayuda)
+                .setView(enmarcar(campo))
+                .setPositiveButton(R.string.emparejar) { _, _ ->
+                    (sesion as? SesionVidaa)?.enviarCodigo(campo.text.toString())
+                }
+                .setNegativeButton(android.R.string.cancel) { _, _ ->
+                    abandonar()
+                    mostrarBusqueda(getString(R.string.sin_emparejar), false)
+                }
+                .setCancelable(false),
+            campo,
+        )
+    }
+
+    private fun elegirCertificado() {
+        val i = Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
+            .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+        try {
+            @Suppress("DEPRECATION") // La alternativa obliga a traer AndroidX.
+            startActivityForResult(i, PEDIR_CERTIFICADO)
+        } catch (e: ActivityNotFoundException) {
+            avisar(R.string.certificado_malo)
+        }
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(peticion: Int, resultado: Int, d: Intent?) {
+        if (peticion != PEDIR_CERTIFICADO || resultado != RESULT_OK || d == null) return
+        val varios = d.clipData
+        val archivos = if (varios != null) (0 until varios.itemCount).map { varios.getItemAt(it).uri } else listOfNotNull(d.data)
+        try {
+            val texto = archivos.joinToString("\n") { uri ->
+                contentResolver.openInputStream(uri)!!.reader().use { lector ->
+                    val trozo = CharArray(64 * 1024) // de sobra para un certificado
+                    var n = 0
+                    while (n < trozo.size) {
+                        val leidos = lector.read(trozo, n, trozo.size - n)
+                        if (leidos < 0) break
+                        n += leidos
+                    }
+                    String(trozo, 0, n)
+                }
+            }
+            datos.certificadoVidaa = Identidad.desdePem(texto)
+            avisar(R.string.certificado_bien)
+        } catch (e: Exception) {
+            Log.w("MandoTv", "No se pudo importar el certificado", e)
+            avisar(R.string.certificado_malo)
+        }
+    }
+
     private fun pedirIp() {
         val campo = EditText(this).apply {
             inputType = InputType.TYPE_CLASS_PHONE
@@ -360,14 +460,35 @@ class MandoActivity : Activity() {
                 .setPositiveButton(R.string.conectar) { _, _ ->
                     val ip = campo.text.toString().trim()
                     val valida = ip.split('.').let { p -> p.size == 4 && p.all { it.toIntOrNull() in 0..255 } }
-                    if (valida) conectar(Destino(ip), buscarSiFalla = false) else avisar(R.string.ip_mala)
+                    if (valida) conectarPorIp(ip) else avisar(R.string.ip_mala)
                 }
                 .setNegativeButton(android.R.string.cancel, null),
             campo,
         )
     }
 
+    private fun conectarPorIp(ip: String) {
+        val n = abandonar()
+        mostrarBusqueda(getString(R.string.conectando), true)
+        enRed(n, { Buscador.responde(ip, Destino.PUERTO_VIDAA, red::crearSocket, 2000) }) { r ->
+            conectar(Destino.directo(ip, vidaa = r.getOrDefault(false)), buscarSiFalla = false)
+        }
+    }
+
     // ---------- Mando ----------
+
+    private fun cambiarEntrada() {
+        if (entradas.isEmpty()) {
+            sesion?.tecla(Tecla.ENTRADA)
+            return
+        }
+        val lista = entradas
+        mostrarDialogo(
+            AlertDialog.Builder(this).setTitle(R.string.entrada)
+                .setItems(lista.map { it.nombre }.toTypedArray()) { _, i -> sesion?.cambiarEntrada(lista[i].id) }
+                .setNegativeButton(android.R.string.cancel, null),
+        )
+    }
 
     private fun pulsar(v: View, tecla: Int) {
         v.setOnClickListener {
@@ -430,6 +551,10 @@ class MandoActivity : Activity() {
     }
 
     private fun escribir() {
+        if (sesion?.texto("") == false) {
+            avisar(R.string.texto_no)
+            return
+        }
         val campo = EditText(this).apply {
             inputType = InputType.TYPE_CLASS_TEXT
             imeOptions = EditorInfo.IME_ACTION_DONE
@@ -470,8 +595,11 @@ class MandoActivity : Activity() {
     // ---------- Apps y películas ----------
 
     private fun apps() {
-        val vistas = datos.appsVistas.sortedBy { it.nombre.lowercase() }
-        val otras = APPS_CONOCIDAS.filter { c -> vistas.none { it.paquete == c.paquete } }
+        // VIDAA da la lista de verdad; en Google TV se usa lo aprendido.
+        val vidaa = sesion is SesionVidaa
+        val vistas = if (vidaa) appsTele.map { AppTv(it.nombre, it.id) } else datos.appsVistas
+            .sortedBy { it.nombre.lowercase() }
+        val otras = if (vidaa) emptyList() else APPS_CONOCIDAS.filter { c -> vistas.none { it.paquete == c.paquete } }
         val columna = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(20), dp(8), dp(20), dp(8))
@@ -481,12 +609,18 @@ class MandoActivity : Activity() {
             setTextColor(getColor(R.color.suave))
             setPadding(0, dp(14), 0, dp(4))
         })
-        titulo(R.string.apps_ayuda)
+        titulo(
+            when {
+                !vidaa -> R.string.apps_ayuda
+                vistas.isEmpty() -> R.string.apps_sin_lista
+                else -> R.string.apps_vidaa
+            },
+        )
         if (vistas.isNotEmpty()) {
-            titulo(R.string.apps_vistas)
+            titulo(if (vidaa) R.string.apps_instaladas else R.string.apps_vistas)
             vistas.forEach { columna.addView(fila(it)) }
         }
-        titulo(R.string.apps_otras)
+        if (otras.isNotEmpty()) titulo(R.string.apps_otras)
         otras.forEach { columna.addView(fila(it)) }
         mostrarDialogo(
             AlertDialog.Builder(this).setTitle(R.string.apps)
@@ -525,8 +659,8 @@ class MandoActivity : Activity() {
     private fun enviarPendiente() {
         val enlace = pendiente ?: return
         pendiente = null
-        sesion?.abrirEnlace(enlace)
-        avisar(R.string.enviado)
+        val exacto = sesion?.abrirEnlace(enlace) ?: return
+        avisar(if (exacto) R.string.enviado else R.string.enviado_app)
     }
 
     // ---------- Utilidades ----------
@@ -548,4 +682,6 @@ class MandoActivity : Activity() {
     private fun avisar(texto: Int) = Toast.makeText(this, texto, Toast.LENGTH_LONG).show()
 
     private fun dp(n: Int) = (n * resources.displayMetrics.density).toInt()
+
+    private companion object { const val PEDIR_CERTIFICADO = 1 }
 }

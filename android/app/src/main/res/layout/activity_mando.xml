@@ -45,6 +45,14 @@
                     android:layout_height="wrap_content"
                     android:orientation="vertical" />
                 <Button
+                    android:id="@+id/certificado"
+                    style="@style/Boton.Texto"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="20dp"
+                    android:text="@string/certificado"
+                    android:visibility="gone" />
+                <Button
                     android:id="@+id/buscar"
                     style="@style/Boton.Principal"
                     android:layout_width="match_parent"

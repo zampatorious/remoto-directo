@@ -34,6 +34,22 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="0dp"
                     android:text="@string/abrir_ajustes" />
+                <Button
+                    android:id="@+id/crearWifi"
+                    style="@style/Boton.Texto"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:text="@string/wifi_crear" />
+                <TextView
+                    android:id="@+id/datosWifi"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:accessibilityLiveRegion="polite"
+                    android:textColor="@color/suave"
+                    android:textSize="15sp"
+                    android:textIsSelectable="true" />
                 <TextView
                     style="@style/Paso"
                     android:text="@string/paso2" />

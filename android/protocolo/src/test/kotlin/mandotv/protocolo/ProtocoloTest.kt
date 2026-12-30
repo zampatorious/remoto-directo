@@ -140,7 +140,7 @@ class ProtocoloTest {
 
     @Test fun funcionaATravesDelPuente() {
         val libres = List(2) { java.net.ServerSocket(0).use { s -> s.localPort } }
-        Puente({ "127.0.0.1" }, puertos = mapOf(
+        Puente({ _ -> "127.0.0.1" }, puertos = mapOf(
             libres[0] to tv.destino.puertoMando, libres[1] to tv.destino.puertoEmparejar,
         )).use {
             val destino = Destino("127.0.0.1", libres[0], libres[1])
@@ -151,7 +151,7 @@ class ProtocoloTest {
 
     @Test fun puenteSinTeleNoPideEmparejar() {
         val libre = java.net.ServerSocket(0).use { it.localPort }
-        Puente({ null }, puertos = mapOf(libre to 1)).use {
+        Puente({ _ -> null }, puertos = mapOf(libre to 1)).use {
             val e = assertThrows(IOException::class.java) {
                 SesionTv(yo, Destino("127.0.0.1", libre, 1), emptySet(), oyente)
             }
