@@ -28,11 +28,13 @@ private const val MAC = "56:b8:88:4e:f7:19"
 /** Tele VIDAA simulada; [metodo] es el único con el que deja entrar. */
 private class VidaaFalsa(
     val metodo: MetodoVidaa, cifrada: Boolean = true, exigeCertificado: Boolean = false,
+    // La tele avisa de que pide PIN con un estado "authentication" en vez de por su topic.
+    val avisaPorEstado: Boolean = false, yaAutorizada: Boolean = false,
 ) : AutoCloseable {
     val ordenes = LinkedBlockingQueue<Pair<String, String>>()
     val servidor: ServerSocket
     var claveValida = "A1"
-    var autorizado = false
+    var autorizado = yaAutorizada
     @Volatile var latidos = 0
 
     init {
@@ -102,9 +104,11 @@ private class VidaaFalsa(
             val yo = "/remoteapp/mobile/" + tema.split("/")[4]
             when (tema.substringAfterLast('/')) {
                 "vidaa_app_connect" -> decir("$yo/ui_service/data/authentication", "")
-                "gettvstate" ->
-                    if (!autorizado) decir("$yo/ui_service/data/authentication", "")
-                    else decir("/remoteapp/mobile/broadcast/ui_service/state", """{"statetype":"app","name":"Netflix"}""")
+                "gettvstate" -> when {
+                    autorizado -> decir("/remoteapp/mobile/broadcast/ui_service/state", """{"statetype":"app","name":"Netflix"}""")
+                    avisaPorEstado -> decir("/remoteapp/mobile/broadcast/ui_service/state", """{"statetype":"authentication"}""")
+                    else -> decir("$yo/ui_service/data/authentication", "")
+                }
                 "authenticationcode" -> {
                     autorizado = JSONObject(texto).getInt("authNum") == 1234
                     decir("$yo/ui_service/data/authenticationcode", """{"result":${if (autorizado) 1 else 100}}""")
@@ -152,11 +156,12 @@ class VidaaTest {
 
     @After fun cerrar() = abiertas.forEach { it.close() }
 
-    private fun tele(m: MetodoVidaa, cifrada: Boolean = true, exige: Boolean = false) =
-        VidaaFalsa(m, cifrada, exige).also { abiertas += it }
+    private fun tele(m: MetodoVidaa, cifrada: Boolean = true, exige: Boolean = false, avisaPorEstado: Boolean = false, yaAutorizada: Boolean = false) =
+        VidaaFalsa(m, cifrada, exige, avisaPorEstado, yaAutorizada).also { abiertas += it }
 
-    private fun conectar(tv: VidaaFalsa, cert: Identidad? = null, destino: Destino = tv.destino) =
-        SesionVidaa(cert, destino, MAC, pases.toList(), cert != null, oyente, { p -> pases.clear(); pases += p }).also { abiertas += it; it.empezar() }
+    private fun conectar(tv: VidaaFalsa, cert: Identidad? = null, destino: Destino = tv.destino, graciaS: Int = 8) =
+        SesionVidaa(cert, destino, MAC, pases.toList(), cert != null, oyente, { p -> pases.clear(); pases += p }, graciaS = graciaS)
+            .also { abiertas += it; it.empezar() }
 
     @Test fun credencialesConocidas() {
         // Valores capturados de la app oficial, publicados en pyvidaa.
@@ -204,6 +209,25 @@ class VidaaTest {
         conectar(tv)
         oyente.esperar("listo")
         assertTrue(tv.esperar("gettoken").contains("R1"))
+    }
+
+    @Test fun pidePinSiLaTeleAvisaPorEstado() {
+        // El caso del usuario: la tele pide PIN con un estado, no por su topic.
+        val tv = tele(MetodoVidaa.ANTIGUO, avisaPorEstado = true)
+        val s = conectar(tv, graciaS = 1)
+        oyente.esperar("pin:false")               // debe pedir el PIN
+        Thread.sleep(1200)                        // pasa la gracia: no debe saltar al mando
+        assertFalse("saltó al mando sin PIN", oyente.avisos.contains("listo"))
+        s.enviarCodigo("1234")
+        oyente.esperar("listo")
+    }
+
+    @Test fun teleYaAutorizadaLlegaAlMandoSinPin() {
+        // Tele antigua que ya nos conoce: manda estado normal; al mando por la gracia, sin PIN.
+        val tv = tele(MetodoVidaa.ANTIGUO, yaAutorizada = true)
+        conectar(tv, graciaS = 1)
+        oyente.esperar("listo")
+        assertFalse("pidió PIN sin hacer falta", oyente.avisos.contains("pin:false"))
     }
 
     @Test fun teleAntiguaSinCifrarNiPases() {

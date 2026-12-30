@@ -39,6 +39,8 @@ class SesionVidaa(
     // (p. ej. mientras se mira el PIN). La tele responde a cada latido y eso la mantiene viva.
     private val latidoS: Int = 10,
     private val lecturaMs: Int = 30_000,
+    // Margen para que la tele diga si pide PIN antes de darla por emparejada.
+    private val graciaS: Int = 8,
 ) : ControlTv {
     private class Conexion(val mqtt: Mqtt, val huella: String)
 
@@ -52,6 +54,8 @@ class SesionVidaa(
     private var renovar = false
     private var codigoPedido = false
     private var pinAceptado = false
+    // La tele nos ha enviado un estado normal (no de autenticación): señal de que ya nos autoriza.
+    @Volatile private var vistoAutorizado = false
     private var reproduciendo = true
     private var volumen = Volumen(0, 0, false)
     @Volatile private var apps: Map<String, JSONObject> = emptyMap()
@@ -215,10 +219,13 @@ class SesionVidaa(
                 ).map { "/remoteapp/mobile/${pase.cliente}/$it" },
             )
             when {
-                conPase -> {
+                // Un token válido es la prueba de que seguimos autorizados: al mando directo.
+                conPase && !sinPase() -> {
                     if (renovar) publicar("platform_service", "data/gettoken", JSONObject().put("refreshtoken", pase.renovacion))
                     preparado()
                 }
+                // Sin token (teles antiguas): el login estático lo acepta el MQTT aunque la tele ya
+                // no nos autorice, así que hay que preguntarle su estado por si vuelve a pedir el PIN.
                 sinPase() -> publicar("ui_service", "actions/gettvstate")
                 else -> publicar(
                     "ui_service", "actions/vidaa_app_connect",
@@ -229,12 +236,18 @@ class SesionVidaa(
         hilo.scheduleWithFixedDelay(
             { intentar { mqtt.latido() } }, latidoS.toLong(), latidoS.toLong(), TimeUnit.SECONDS,
         )
-        if (!conPase) {
-            // Hay teles que no avisan de que muestran el PIN. Las antiguas, si callan, es que ya nos conocen.
-            hilo.schedule(
-                { intentar { if (!codigoPedido && !lista) if (sinPase()) preparado() else pedirCodigo(false) } },
-                6, TimeUnit.SECONDS,
-            )
+        // Mientras no haya un token que lo confirme, esperamos a saber si la tele pide PIN o ya autoriza.
+        if (!conPase || sinPase()) {
+            hilo.schedule({
+                intentar {
+                    if (!codigoPedido && !lista) when {
+                        // Antigua que ya nos había mandado un estado normal: nos autoriza, al mando.
+                        sinPase() && vistoAutorizado -> { guardar(pase); preparado() }
+                        // No sabemos si pide PIN; ofrecemos meterlo (el botón sigue si no hacía falta).
+                        else -> pedirCodigo(false)
+                    }
+                }
+            }, graciaS.toLong(), TimeUnit.SECONDS)
         }
         Thread({ escuchar() }, "vidaa-lectura").apply { isDaemon = true }.start()
     }
@@ -313,9 +326,11 @@ class SesionVidaa(
             }
             "state" -> {
                 val tipo = datos.optString("statetype")
-                if (!lista && !codigoPedido && sinPase() && tipo.isNotEmpty() && !tipo.startsWith("authentication")) {
-                    guardar(pase)
-                    preparado()
+                when {
+                    // La tele avisa por estado de que hace falta el PIN: lo pedimos (no saltamos al mando).
+                    tipo.startsWith("authentication") -> if (!lista && !codigoPedido) pedirCodigo(false)
+                    // Cualquier estado normal significa que ya nos autoriza.
+                    tipo.isNotEmpty() -> vistoAutorizado = true
                 }
                 if (tipo == "app") {
                     val nombre = datos.optString("name")
