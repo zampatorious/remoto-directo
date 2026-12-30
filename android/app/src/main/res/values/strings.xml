@@ -71,6 +71,9 @@
     <string name="certificado">Añadir certificado VIDAA</string>
     <string name="certificado_bien">Certificado añadido</string>
     <string name="certificado_malo">Esos archivos no valen. Hay que marcar a la vez el certificado (.pem) y su clave (.key).</string>
+    <string name="escribe_pin">La tele mostrará un código de 4 cifras. Pulsa «Escribir el PIN» para introducirlo.</string>
+    <string name="pin_boton">Escribir el PIN</string>
+    <string name="pin_sin_conexion">Se perdió la conexión. Buscando la tele otra vez para que muestre un código nuevo…</string>
     <string name="pin_ayuda">Escribe el PIN de 4 cifras que ves en la pantalla.</string>
     <string name="pin_malo">Ese PIN no coincide. Míralo otra vez en la tele.</string>
     <string name="texto_no">En las teles VIDAA no se puede escribir desde esta app</string>

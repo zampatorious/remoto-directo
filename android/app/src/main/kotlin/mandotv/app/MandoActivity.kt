@@ -60,6 +60,8 @@ class MandoActivity : Activity() {
     private var emparejador: Emparejador? = null
     private var dialogo: AlertDialog? = null
     private var reintentos = 0
+    /** Mostrando el emparejamiento de una tele VIDAA (botón de PIN visible). */
+    private var emparejandoVidaa = false
 
     /** Película o vídeo compartido desde otra app, a la espera de que la tele esté lista. */
     private var pendiente: String? = null
@@ -104,6 +106,7 @@ class MandoActivity : Activity() {
         }
         findViewById<View>(R.id.apps).setOnClickListener { apps() }
         findViewById<View>(R.id.entrada).setOnClickListener { cambiarEntrada() }
+        findViewById<View>(R.id.pin).setOnClickListener { pedirPin(false) }
         findViewById<View>(R.id.certificado).setOnClickListener { elegirCertificado() }
         findViewById<View>(R.id.teclado).setOnClickListener { escribir() }
         findViewById<View>(R.id.numeros).setOnClickListener { numeros() }
@@ -186,6 +189,8 @@ class MandoActivity : Activity() {
         panelBuscar.visibility = View.VISIBLE
         lista.removeAllViews()
         findViewById<View>(R.id.certificado).visibility = View.GONE
+        emparejandoVidaa = false
+        findViewById<View>(R.id.pin).visibility = View.GONE
         estado.text = texto
         progreso.visibility = if (ocupado) View.VISIBLE else View.GONE
     }
@@ -270,6 +275,8 @@ class MandoActivity : Activity() {
 
         override fun listo(encendida: Boolean) = siVigente {
             reintentos = 0
+            emparejandoVidaa = false
+            findViewById<View>(R.id.pin).visibility = View.GONE
             dialogo?.dismiss()
             panelBuscar.visibility = View.GONE
             panelMando.visibility = View.VISIBLE
@@ -299,7 +306,7 @@ class MandoActivity : Activity() {
             }
         }
 
-        override fun pideCodigo(anteriorIncorrecto: Boolean) = siVigente { pedirPin(anteriorIncorrecto) }
+        override fun pideCodigo(anteriorIncorrecto: Boolean) = siVigente { emparejarVidaa(anteriorIncorrecto) }
 
         override fun apps(instaladas: List<Opcion>) = siVigente { appsTele = instaladas }
 
@@ -383,9 +390,22 @@ class MandoActivity : Activity() {
         )
     }
 
+    /** Deja a la vista el botón de PIN y abre el cuadro para escribirlo. */
+    private fun emparejarVidaa(mal: Boolean) {
+        emparejandoVidaa = true
+        dialogo?.dismiss()
+        panelMando.visibility = View.GONE
+        panelBuscar.visibility = View.VISIBLE
+        lista.removeAllViews()
+        findViewById<View>(R.id.certificado).visibility = View.GONE
+        findViewById<View>(R.id.pin).visibility = View.VISIBLE
+        progreso.visibility = View.GONE
+        estado.text = getString(if (mal) R.string.pin_malo else R.string.escribe_pin)
+        pedirPin(mal)
+    }
+
     /** PIN de cuatro cifras de las teles VIDAA. */
     private fun pedirPin(mal: Boolean) {
-        mostrarBusqueda(getString(R.string.pidiendo_codigo), true)
         val campo = EditText(this).apply {
             inputType = InputType.TYPE_CLASS_NUMBER
             filters = arrayOf(InputFilter.LengthFilter(4))
@@ -400,13 +420,17 @@ class MandoActivity : Activity() {
                 .setMessage(if (mal) R.string.pin_malo else R.string.pin_ayuda)
                 .setView(enmarcar(campo))
                 .setPositiveButton(R.string.emparejar) { _, _ ->
-                    (sesion as? SesionVidaa)?.enviarCodigo(campo.text.toString())
+                    val s = sesion as? SesionVidaa
+                    if (s != null) {
+                        s.enviarCodigo(campo.text.toString())
+                    } else {
+                        // Se cayó la conexión: hay que reconectar para que salga un código nuevo.
+                        avisar(R.string.pin_sin_conexion)
+                        buscar()
+                    }
                 }
-                .setNegativeButton(android.R.string.cancel) { _, _ ->
-                    abandonar()
-                    mostrarBusqueda(getString(R.string.sin_emparejar), false)
-                }
-                .setCancelable(false),
+                // Sin botón de cancelar: el cuadro se cierra con Atrás y el botón de PIN sigue visible.
+                .setNegativeButton(android.R.string.cancel, null),
             campo,
         )
     }
