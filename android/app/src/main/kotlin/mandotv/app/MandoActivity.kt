@@ -12,6 +12,7 @@ import android.os.Looper
 import android.text.InputFilter
 import android.text.InputType
 import android.util.Log
+import android.view.GestureDetector
 import android.view.HapticFeedbackConstants
 import android.view.KeyEvent
 import android.view.MotionEvent
@@ -104,6 +105,9 @@ class MandoActivity : Activity() {
         for ((id, i) in listOf(R.id.netflix to 0, R.id.youtube to 1)) {
             findViewById<View>(id).setOnClickListener { sesion?.abrirApp(APPS_CONOCIDAS[i].paquete) }
         }
+        findViewById<View>(R.id.modo).setOnClickListener { datos.tactil = !datos.tactil; aplicarModo() }
+        prepararTactil()
+        aplicarModo()
         findViewById<View>(R.id.apps).setOnClickListener { apps() }
         findViewById<View>(R.id.entrada).setOnClickListener { cambiarEntrada() }
         findViewById<View>(R.id.pin).setOnClickListener { pedirPin(false) }
@@ -513,6 +517,46 @@ class MandoActivity : Activity() {
                 .setItems(lista.map { it.nombre }.toTypedArray()) { _, i -> sesion?.cambiarEntrada(lista[i].id) }
                 .setNegativeButton(android.R.string.cancel, null),
         )
+    }
+
+    /** Enseña la cruceta o el panel táctil según la preferencia, y ajusta el texto del botón. */
+    private fun aplicarModo() {
+        val tactil = datos.tactil
+        findViewById<View>(R.id.cruceta).visibility = if (tactil) View.GONE else View.VISIBLE
+        findViewById<View>(R.id.tactil).visibility = if (tactil) View.VISIBLE else View.GONE
+        (findViewById<Button>(R.id.modo)).setText(if (tactil) R.string.modo_botones else R.string.modo_tactil)
+    }
+
+    /** Panel táctil: deslizar manda flechas; tocar, OK. Como un mando de dedo. */
+    private fun prepararTactil() {
+        val zona = findViewById<View>(R.id.tactil)
+        val gestos = GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
+            override fun onDown(e: MotionEvent) = true
+            override fun onSingleTapUp(e: MotionEvent): Boolean {
+                zona.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                sesion?.tecla(Tecla.OK)
+                return true
+            }
+            override fun onLongPress(e: MotionEvent) {
+                zona.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                sesion?.tecla(Tecla.OK, Pulsacion.MANTENER)
+                sesion?.tecla(Tecla.OK, Pulsacion.SOLTAR)
+            }
+            override fun onFling(e1: MotionEvent?, e2: MotionEvent, vx: Float, vy: Float): Boolean {
+                val dx = e2.x - (e1?.x ?: e2.x)
+                val dy = e2.y - (e1?.y ?: e2.y)
+                if (kotlin.math.abs(dx) < 40 && kotlin.math.abs(dy) < 40) return false
+                val tecla = if (kotlin.math.abs(dx) > kotlin.math.abs(dy)) {
+                    if (dx > 0) Tecla.DERECHA else Tecla.IZQUIERDA
+                } else {
+                    if (dy > 0) Tecla.ABAJO else Tecla.ARRIBA
+                }
+                zona.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                sesion?.tecla(tecla)
+                return true
+            }
+        })
+        zona.setOnTouchListener { _, e -> gestos.onTouchEvent(e) }
     }
 
     private fun pulsar(v: View, tecla: Int) {

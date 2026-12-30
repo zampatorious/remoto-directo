@@ -388,7 +388,28 @@ class SesionVidaa(
         }
     }
 
-    override fun texto(texto: String) = false
+    // VIDAA recibe el texto letra a letra por "input", con el campo ya enfocado en la tele.
+    // Formato comprobado en proyectos de ingeniería inversa (UniRemote): fichas "Lit_<carácter>".
+    override fun texto(texto: String): Boolean {
+        val tema = orden("remote_service", "actions/input")
+        val fichas = texto.mapNotNull { c ->
+            when (c) {
+                ' ' -> "Lit_SPACE"
+                '\n' -> "Lit_ENTER"
+                '\t' -> "Lit_TAB"
+                '\r' -> null
+                else -> "Lit_$c"
+            }
+        }
+        // Espaciadas ~180 ms sin bloquear el hilo (que también manda latidos y atiende la tele).
+        fichas.forEachIndexed { i, ficha ->
+            try {
+                hilo.schedule({ intentar { mqtt.publicar(tema, ficha) } }, i * 180L, TimeUnit.MILLISECONDS)
+            } catch (_: RejectedExecutionException) {
+            }
+        }
+        return true
+    }
 
     override fun abrirApp(id: String) = enviar {
         val conocida = CONOCIDAS[id]

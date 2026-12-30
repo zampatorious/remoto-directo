@@ -104,6 +104,14 @@
                         android:textColor="@color/texto"
                         android:textSize="18sp" />
                     <Button
+                        android:id="@+id/modo"
+                        style="?android:attr/borderlessButtonStyle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/modo_tactil"
+                        android:textAllCaps="false"
+                        android:textColor="@color/suave" />
+                    <Button
                         android:id="@+id/cambiar"
                         style="?android:attr/borderlessButtonStyle"
                         android:layout_width="wrap_content"
@@ -149,6 +157,11 @@
                                 android:contentDescription="@string/escribir" />
                         </LinearLayout>
                         <LinearLayout
+                            android:id="@+id/cruceta"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical">
+                        <LinearLayout
                             style="@style/Fila">
                             <ImageButton
                                 android:id="@+id/arriba"
@@ -183,6 +196,24 @@
                                 android:src="@drawable/ic_abajo"
                                 android:contentDescription="@string/abajo" />
                         </LinearLayout>
+                        </LinearLayout>
+                        <FrameLayout
+                            android:id="@+id/tactil"
+                            android:layout_width="match_parent"
+                            android:layout_height="230dp"
+                            android:layout_marginHorizontal="12dp"
+                            android:layout_marginVertical="4dp"
+                            android:background="@drawable/tecla"
+                            android:visibility="gone">
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_gravity="center"
+                                android:gravity="center"
+                                android:text="@string/tactil_ayuda"
+                                android:textColor="@color/suave"
+                                android:textSize="15sp" />
+                        </FrameLayout>
                         <LinearLayout
                             style="@style/Fila">
                             <ImageButton

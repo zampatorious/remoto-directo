@@ -230,6 +230,17 @@ class VidaaTest {
         assertFalse("pidió PIN sin hacer falta", oyente.avisos.contains("pin:false"))
     }
 
+    @Test fun escribeTextoEnVidaa() {
+        val tv = tele(MetodoVidaa.MODERNO)
+        val s = conectar(tv)
+        oyente.esperar("pin:false"); s.enviarCodigo("1234"); oyente.esperar("listo")
+        assertTrue(s.texto("Hi 2"))
+        assertEquals("Lit_H", tv.esperar("input"))
+        assertEquals("Lit_i", tv.esperar("input"))
+        assertEquals("Lit_SPACE", tv.esperar("input"))
+        assertEquals("Lit_2", tv.esperar("input"))
+    }
+
     @Test fun teleAntiguaSinCifrarNiPases() {
         val tv = tele(MetodoVidaa.FIJO, cifrada = false)
         val s = conectar(tv)

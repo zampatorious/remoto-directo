@@ -32,6 +32,11 @@ class Datos(contexto: Context) {
         }
     }
 
+    /** El usuario prefiere el panel táctil (en vez de la cruceta de botones). */
+    var tactil: Boolean
+        get() = prefs.getBoolean("tactil", false)
+        set(v) = prefs.edit().putBoolean("tactil", v).apply()
+
     val huellas: Set<String> get() = prefs.getStringSet("huellas", null).orEmpty().toSet()
 
     fun recordarHuella(h: String) = prefs.edit().putStringSet("huellas", huellas + h).apply()
