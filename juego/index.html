@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Vencejo: la tormenta robada</title>
+<meta name="claude:search" content="Vencejo es un juego de acción y vuelo en 3D para tablet, en español. La piloto Candela Rey recorre tres capítulos con un exotraje alado que se alimenta de tormentas, esquiva disparos, atraviesa anillos de viento y vence a tres jefes. Se arrastra el dedo para volar. Shooter sobre raíles, arcade, superhéroe con armadura, islas flotantes.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;1,700;1,800&family=Barlow:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{--ivory:#fff6e6;--coral:#ff6b4a;--mint:#7dffd8;--deep:#0d2b38;
+ --t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px);--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{color-scheme:dark;background:#1b5566;color:var(--ivory);font:500 17px/1.45 Barlow,system-ui,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+h1,h2,.num,button{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-style:italic;font-weight:800;margin:0}
+button{font-size:24px;color:var(--deep);background:var(--ivory);border:0;min-height:56px;padding:8px 30px;cursor:pointer;clip-path:polygon(14px 0,100% 0,calc(100% - 14px) 100%,0 100%)}
+button.main{background:var(--coral);color:#2a0a03}
+button:active{transform:scale(.96)}
+button:focus-visible{outline:4px solid var(--mint);outline-offset:-6px}
+button:disabled{opacity:.6}
+[hidden]{display:none!important}
+.screen{position:fixed;inset:0;padding:calc(28px + var(--t)) calc(40px + var(--r)) calc(32px + var(--b)) calc(40px + var(--l));display:flex;flex-direction:column;justify-content:flex-end;gap:16px;align-items:flex-start}
+#title{background:linear-gradient(75deg,#0d2b38d9 0,#0d2b3866 38%,transparent 60%)}
+#title h1{font-size:clamp(72px,15vw,170px);line-height:.9;margin-bottom:.1em;text-shadow:0 4px 30px #0d2b3880}
+#title p{max-width:30em;margin:0}
+.row{display:flex;flex-wrap:wrap;gap:12px}
+#chaps button{font-size:20px;min-height:48px;padding:6px 22px}
+.how{font-size:15px}
+.panel{background:#0d2b38b8;align-items:center;justify-content:center;text-align:center}
+.panel h2{font-size:clamp(40px,7vw,72px);line-height:1}
+.panel p{max-width:34em;margin:0}
+#cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;width:min(900px,100%)}
+#cards button{font-size:28px;line-height:1.05;padding:26px 24px;min-height:150px}
+#cards span{display:block;font:500 16px/1.35 Barlow,sans-serif;margin-top:10px}
+#hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 1px 6px #0009}
+#life{position:absolute;left:calc(24px + var(--l));top:calc(18px + var(--t));width:min(30vw,280px)}
+.bar{height:14px;background:#0d2b38a0;transform:skewX(-20deg);overflow:hidden}
+.bar i{display:block;height:100%;width:100%;background:var(--ivory);transform-origin:left}
+#prog{height:4px;margin-top:6px}#prog i{background:var(--mint)}
+#life b,#score b{font:600 18px/1.2 "Barlow Condensed",sans-serif}
+#score{position:absolute;right:calc(92px + var(--r));top:calc(10px + var(--t));text-align:right}
+#score .num{font-size:38px;line-height:1;font-variant-numeric:tabular-nums}
+#combo{color:var(--mint)}
+#boss{position:absolute;left:50%;top:calc(20px + var(--t));transform:translateX(-50%);width:min(34vw,420px);text-align:center}
+#boss i{background:#ff3d8b}#boss b{font:italic 800 24px/1.2 "Barlow Condensed",sans-serif}
+#hud button{pointer-events:auto;position:absolute;clip-path:none;border-radius:50%;padding:0;display:grid;place-items:center;touch-action:none}
+#pause{right:calc(20px + var(--r));top:calc(12px + var(--t));width:54px;height:54px;min-height:0;background:#0d2b3899;color:var(--ivory)}
+#bolt{right:calc(30px + var(--r));bottom:calc(34px + var(--b));width:122px;height:122px;background:conic-gradient(var(--mint) calc(var(--c,0)*1%),#0d2b38b0 0)}
+#bolt::before{content:"";position:absolute;inset:9px;border-radius:50%;background:#123c4c}
+#bolt svg{position:relative;width:52px;fill:#8fb5b8}
+#bolt.full::before{background:var(--mint)}#bolt.full svg{fill:#063}
+#bolt.full{animation:pulse .7s infinite alternate}
+#dodge{right:calc(166px + var(--r));bottom:calc(26px + var(--b));width:88px;height:88px;background:#0d2b38b0}
+#dodge svg{width:44px;fill:none;stroke:var(--ivory);stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+#dodge.cd{opacity:.4}
+@keyframes pulse{to{box-shadow:0 0 34px var(--mint)}}
+#radio{position:absolute;left:calc(24px + var(--l));bottom:calc(26px + var(--b));display:flex;gap:12px;align-items:center;width:min(520px,calc(100% - 320px));background:#0d2b38c0;padding:10px 16px 10px 10px}
+#radio svg{width:64px;height:64px;flex:none}#radio p{margin:0}
+#say{cursor:pointer;justify-content:flex-end;padding:0}
+#say>div{width:100%;display:flex;gap:24px;align-items:flex-end;background:linear-gradient(transparent,#0d2b38e6 34%);padding:70px calc(40px + var(--r)) calc(30px + var(--b)) calc(40px + var(--l))}
+#say svg{width:clamp(96px,17vw,170px);flex:none}
+#say h2{font-size:30px;color:var(--coral)}#say p{margin:4px 0 8px;font-size:clamp(18px,2.4vw,23px);max-width:36em;min-height:4.4em}
+#say small{font-size:15px}
+#skip{position:absolute;right:calc(20px + var(--r));top:calc(16px + var(--t));font-size:18px;min-height:46px}
+#card{position:fixed;inset:0;display:grid;place-content:center;text-align:center;pointer-events:none;opacity:0;transition:opacity .5s;text-shadow:0 2px 24px #0d2b38}
+#card.on{opacity:1}#card h2{font-size:clamp(48px,10vw,110px);line-height:.9}#card p{font-size:22px;margin:8px}
+#flash{position:fixed;inset:0;pointer-events:none;opacity:0;box-shadow:inset 0 0 130px 30px #ff3d3d}
+@media(orientation:portrait){#title{background:linear-gradient(transparent 45%,#0d2b38e0 72%)}}
+@media(max-width:700px){#cards{grid-template-columns:1fr}#cards button{min-height:92px;padding:14px 24px}
+ #radio{bottom:calc(176px + var(--b));width:calc(100% - 48px)}#boss{top:calc(82px + var(--t));width:80vw}.screen{padding-inline:22px}#say>div{padding-inline:20px;gap:14px}#say p{min-height:7em}}
+@media(max-height:520px){#title h1{font-size:72px}.how{display:none}#radio svg{width:44px;height:44px}#radio{font-size:15px}}
+@media(prefers-reduced-motion:reduce){#bolt.full{animation:none;box-shadow:0 0 20px var(--mint)}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud" hidden>
+ <div id="life"><b>Vencejo</b><div class="bar"><i id="hp"></i></div><div class="bar" id="prog"><i id="pg"></i></div></div>
+ <div id="boss" hidden><b id="bn"></b><div class="bar"><i id="bh"></i></div></div>
+ <div id="score"><div class="num" id="sc">0</div><b id="combo"></b></div>
+ <button id="pause" aria-label="Pausa"><svg width="22" viewBox="0 0 22 22" fill="currentColor"><path d="M3 1h6v20H3zM13 1h6v20h-6z"/></svg></button>
+ <button id="dodge" aria-label="Quiebro"><svg viewBox="0 0 44 44"><path d="M6 26a16 16 0 1 1 6 10M6 14v12h12"/></svg></button>
+ <button id="bolt" aria-label="Descarga"><svg viewBox="0 0 24 30"><path d="M14 0 2 17h8L7 30 22 11h-9z"/></svg></button>
+ <div id="radio" hidden><span id="rp"></span><p id="rt"></p></div>
+</div>
+<div id="flash"></div>
+<div id="card"><h2 id="ch"></h2><p id="cp"></p></div>
+<main class="screen" id="title">
+ <h1>Vencejo</h1>
+ <p>Alguien ha robado el viento, y las islas que flotaban en él empiezan a caer. Candela Rey sale a recuperarlo con unas alas que beben rayos.</p>
+ <div class="row"><button class="main" id="go" disabled>Cargando…</button><button id="snd">Sonido: sí</button></div>
+ <div class="row" id="chaps"></div>
+ <p class="how">Arrastra el dedo para volar; el traje dispara solo. Con teclado: flechas, espacio y mayúsculas.</p>
+</main>
+<div class="screen" id="say" hidden><button id="skip">Saltar</button><div><span id="sp"></span><section><h2 id="sn"></h2><p id="st"></p><small>Toca para seguir</small></section></div></div>
+<div class="screen panel" id="up" hidden><h2>Elige una mejora</h2><p>Tecla tiene tiempo para montar una sola pieza antes del próximo vuelo.</p><div id="cards"></div></div>
+<div class="screen panel" id="menu" hidden><h2 id="mh"></h2><p id="mp"></p><div class="row" id="mb"></div></div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script>
+addEventListener('error',e=>{if(!window.juego){const g=document.getElementById('go');g.textContent='No se pudo cargar';document.querySelector('#title p').textContent='El juego necesita conexión y un navegador con gráficos 3D (WebGL). Comprueba la conexión y vuelve a abrirlo.'}},true)
+</script>
+<script type="module" src="game.js"></script>
+</body>
+</html>
