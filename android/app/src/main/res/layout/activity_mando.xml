@@ -81,6 +81,14 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
                     android:text="@string/este_reparte" />
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="28dp"
+                    android:gravity="center"
+                    android:text="@string/firma"
+                    android:textColor="@color/suave"
+                    android:textSize="12sp" />
             </LinearLayout>
             <LinearLayout
                 android:id="@+id/panelMando"
@@ -90,8 +98,8 @@
                 android:orientation="vertical"
                 android:padding="8dp"
                 android:visibility="gone">
-                <LinearLayout
-                    style="@style/Fila">
+                <!-- Cabecera -->
+                <LinearLayout style="@style/Fila" android:layout_marginBottom="2dp">
                     <TextView
                         android:id="@+id/nombreTv"
                         android:layout_width="0dp"
@@ -102,15 +110,20 @@
                         android:maxLines="1"
                         android:text="@string/tele"
                         android:textColor="@color/texto"
-                        android:textSize="18sp" />
+                        android:textSize="20sp"
+                        android:textStyle="bold" />
                     <Button
                         android:id="@+id/modo"
-                        style="?android:attr/borderlessButtonStyle"
                         android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
+                        android:layout_height="40dp"
+                        android:layout_marginEnd="4dp"
+                        android:background="@drawable/chip"
+                        android:minWidth="0dp"
+                        android:minHeight="0dp"
+                        android:paddingHorizontal="18dp"
                         android:text="@string/modo_tactil"
                         android:textAllCaps="false"
-                        android:textColor="@color/suave" />
+                        android:textColor="@color/texto" />
                     <Button
                         android:id="@+id/cambiar"
                         style="?android:attr/borderlessButtonStyle"
@@ -125,199 +138,120 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:baselineAligned="false"
-                    android:orientation="vertical">
-                    <LinearLayout
-                        android:id="@+id/bloque1"
+                    android:orientation="vertical"
+                    android:padding="6dp">
+
+                    <LinearLayout style="@style/Fila">
+                        <ImageButton android:id="@+id/ajustes" style="@style/Tecla" android:src="@drawable/ic_ajustes" android:contentDescription="@string/ajustes" />
+                        <ImageButton android:id="@+id/entrada" style="@style/Tecla" android:src="@drawable/ic_entrada" android:contentDescription="@string/entrada" />
+                        <ImageButton android:id="@+id/teclado" style="@style/Tecla" android:src="@drawable/ic_teclado" android:contentDescription="@string/escribir" />
+                    </LinearLayout>
+
+                    <LinearLayout style="@style/Fila" android:layout_marginTop="4dp" android:layout_marginBottom="4dp">
+                        <ImageButton
+                            android:id="@+id/encendido"
+                            android:layout_width="150dp"
+                            android:layout_height="54dp"
+                            android:background="@drawable/encendido_fondo"
+                            android:scaleType="center"
+                            android:src="@drawable/ic_encendido"
+                            android:contentDescription="@string/encendido" />
+                    </LinearLayout>
+
+                    <FrameLayout
+                        android:id="@+id/cruceta"
+                        android:layout_width="300dp"
+                        android:layout_height="300dp"
+                        android:layout_gravity="center_horizontal"
+                        android:layout_marginVertical="6dp"
+                        android:background="@drawable/anillo">
+                        <ImageButton android:id="@+id/arriba" style="@style/FlechaAnillo" android:layout_gravity="top|center_horizontal" android:layout_marginTop="16dp" android:src="@drawable/ic_arriba" android:contentDescription="@string/arriba" />
+                        <ImageButton android:id="@+id/izquierda" style="@style/FlechaAnillo" android:layout_gravity="start|center_vertical" android:layout_marginStart="16dp" android:src="@drawable/ic_izquierda" android:contentDescription="@string/izquierda" />
+                        <ImageButton android:id="@+id/derecha" style="@style/FlechaAnillo" android:layout_gravity="end|center_vertical" android:layout_marginEnd="16dp" android:src="@drawable/ic_derecha" android:contentDescription="@string/derecha" />
+                        <ImageButton android:id="@+id/abajo" style="@style/FlechaAnillo" android:layout_gravity="bottom|center_horizontal" android:layout_marginBottom="16dp" android:src="@drawable/ic_abajo" android:contentDescription="@string/abajo" />
+                        <Button
+                            android:id="@+id/ok"
+                            android:layout_width="124dp"
+                            android:layout_height="124dp"
+                            android:layout_gravity="center"
+                            android:background="@drawable/ok_redondo"
+                            android:text="@string/ok"
+                            android:textColor="@color/blanco"
+                            android:textSize="26sp"
+                            android:textStyle="bold" />
+                    </FrameLayout>
+
+                    <FrameLayout
+                        android:id="@+id/tactil"
                         android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:padding="6dp">
-                        <LinearLayout
-                            style="@style/Fila">
-                            <ImageButton
-                                android:id="@+id/encendido"
-                                style="@style/Tecla"
-                                android:src="@drawable/ic_encendido"
-                                android:contentDescription="@string/encendido"
-                                android:background="@drawable/tecla_roja" />
-                            <ImageButton
-                                android:id="@+id/entrada"
-                                style="@style/Tecla"
-                                android:src="@drawable/ic_entrada"
-                                android:contentDescription="@string/entrada" />
-                            <ImageButton
-                                android:id="@+id/ajustes"
-                                style="@style/Tecla"
-                                android:src="@drawable/ic_ajustes"
-                                android:contentDescription="@string/ajustes" />
-                            <ImageButton
-                                android:id="@+id/teclado"
-                                style="@style/Tecla"
-                                android:src="@drawable/ic_teclado"
-                                android:contentDescription="@string/escribir" />
-                        </LinearLayout>
-                        <LinearLayout
-                            android:id="@+id/cruceta"
-                            android:layout_width="match_parent"
+                        android:layout_height="300dp"
+                        android:layout_marginHorizontal="10dp"
+                        android:layout_marginVertical="6dp"
+                        android:background="@drawable/tactil_fondo"
+                        android:visibility="gone">
+                        <TextView
+                            android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:orientation="vertical">
+                            android:layout_gravity="center"
+                            android:gravity="center"
+                            android:text="@string/tactil_ayuda"
+                            android:textColor="@color/suave"
+                            android:textSize="15sp" />
+                    </FrameLayout>
+
+                    <LinearLayout style="@style/Fila">
+                        <ImageButton android:id="@+id/atras" style="@style/Tecla" android:src="@drawable/ic_atras" android:contentDescription="@string/atras" />
                         <LinearLayout
-                            style="@style/Fila">
-                            <ImageButton
-                                android:id="@+id/arriba"
-                                style="@style/Flecha"
-                                android:src="@drawable/ic_arriba"
-                                android:contentDescription="@string/arriba" />
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_margin="5dp"
+                            android:background="@drawable/tecla"
+                            android:gravity="center"
+                            android:minWidth="92dp"
+                            android:orientation="vertical"
+                            android:paddingVertical="6dp">
+                            <ImageButton android:id="@+id/silencio" style="@style/TeclaPlana" android:src="@drawable/ic_silencio" android:contentDescription="@string/silencio" />
+                            <TextView android:id="@+id/volumen" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="@color/acento2" android:textSize="13sp" />
                         </LinearLayout>
-                        <LinearLayout
-                            style="@style/Fila">
-                            <ImageButton
-                                android:id="@+id/izquierda"
-                                style="@style/Flecha"
-                                android:src="@drawable/ic_izquierda"
-                                android:contentDescription="@string/izquierda" />
-                            <Button
-                                android:id="@+id/ok"
-                                style="@style/Flecha"
-                                android:background="@drawable/tecla_acento"
-                                android:text="@string/ok"
-                                android:textStyle="bold" />
-                            <ImageButton
-                                android:id="@+id/derecha"
-                                style="@style/Flecha"
-                                android:src="@drawable/ic_derecha"
-                                android:contentDescription="@string/derecha" />
+                        <ImageButton android:id="@+id/inicio" style="@style/Tecla" android:src="@drawable/ic_inicio" android:contentDescription="@string/inicio" />
+                    </LinearLayout>
+
+                    <LinearLayout style="@style/Fila">
+                        <LinearLayout style="@style/PastillaV">
+                            <ImageButton android:id="@+id/volMas" style="@style/TeclaPlana" android:src="@drawable/ic_mas" android:contentDescription="@string/vol_mas" />
+                            <TextView style="@style/Etiqueta" android:layout_width="wrap_content" android:layout_weight="0" android:text="@string/vol" />
+                            <ImageButton android:id="@+id/volMenos" style="@style/TeclaPlana" android:src="@drawable/ic_menos" android:contentDescription="@string/vol_menos" />
                         </LinearLayout>
-                        <LinearLayout
-                            style="@style/Fila">
-                            <ImageButton
-                                android:id="@+id/abajo"
-                                style="@style/Flecha"
-                                android:src="@drawable/ic_abajo"
-                                android:contentDescription="@string/abajo" />
-                        </LinearLayout>
-                        </LinearLayout>
-                        <FrameLayout
-                            android:id="@+id/tactil"
-                            android:layout_width="match_parent"
-                            android:layout_height="230dp"
-                            android:layout_marginHorizontal="10dp"
-                            android:layout_marginVertical="6dp"
-                            android:background="@drawable/tactil_fondo"
-                            android:visibility="gone">
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_gravity="center"
-                                android:gravity="center"
-                                android:text="@string/tactil_ayuda"
-                                android:textColor="@color/suave"
-                                android:textSize="15sp" />
-                        </FrameLayout>
-                        <LinearLayout
-                            style="@style/Fila">
-                            <ImageButton
-                                android:id="@+id/atras"
-                                style="@style/Tecla"
-                                android:src="@drawable/ic_atras"
-                                android:contentDescription="@string/atras" />
-                            <ImageButton
-                                android:id="@+id/inicio"
-                                style="@style/Tecla"
-                                android:src="@drawable/ic_inicio"
-                                android:contentDescription="@string/inicio" />
+                        <Button android:id="@+id/numeros" style="@style/Tecla" android:text="@string/numeros" />
+                        <LinearLayout style="@style/PastillaV">
+                            <ImageButton android:id="@+id/canalMas" style="@style/TeclaPlana" android:src="@drawable/ic_arriba" android:contentDescription="@string/canal_mas" />
+                            <TextView style="@style/Etiqueta" android:layout_width="wrap_content" android:layout_weight="0" android:text="@string/can" />
+                            <ImageButton android:id="@+id/canalMenos" style="@style/TeclaPlana" android:src="@drawable/ic_abajo" android:contentDescription="@string/canal_menos" />
                         </LinearLayout>
                     </LinearLayout>
-                    <LinearLayout
-                        android:id="@+id/bloque2"
+
+                    <LinearLayout style="@style/Fila">
+                        <ImageButton android:id="@+id/rebobinar" style="@style/Tecla" android:src="@drawable/ic_rebobinar" android:contentDescription="@string/rebobinar" />
+                        <ImageButton android:id="@+id/play" style="@style/Tecla" android:src="@drawable/ic_play" android:contentDescription="@string/play" />
+                        <ImageButton android:id="@+id/avanzar" style="@style/Tecla" android:src="@drawable/ic_avanzar" android:contentDescription="@string/avanzar" />
+                    </LinearLayout>
+
+                    <LinearLayout style="@style/Fila">
+                        <Button android:id="@+id/netflix" style="@style/Tecla" android:background="@drawable/netflix_fondo" android:text="@string/netflix" android:textColor="@color/blanco" android:textStyle="bold" />
+                        <Button android:id="@+id/youtube" style="@style/Tecla" android:background="@drawable/youtube_fondo" android:text="@string/youtube" android:textColor="@color/netflix" android:textStyle="bold" />
+                    </LinearLayout>
+                    <LinearLayout style="@style/Fila">
+                        <Button android:id="@+id/apps" style="@style/Tecla" android:text="@string/apps" />
+                    </LinearLayout>
+
+                    <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:padding="6dp">
-                        <LinearLayout
-                            style="@style/Fila">
-                            <ImageButton
-                                android:id="@+id/volMas"
-                                style="@style/Tecla"
-                                android:src="@drawable/ic_mas"
-                                android:contentDescription="@string/vol_mas" />
-                            <ImageButton
-                                android:id="@+id/silencio"
-                                style="@style/Tecla"
-                                android:src="@drawable/ic_silencio"
-                                android:contentDescription="@string/silencio" />
-                            <ImageButton
-                                android:id="@+id/canalMas"
-                                style="@style/Tecla"
-                                android:src="@drawable/ic_mas"
-                                android:contentDescription="@string/canal_mas" />
-                        </LinearLayout>
-                        <LinearLayout
-                            style="@style/Fila">
-                            <TextView
-                                style="@style/Etiqueta"
-                                android:text="@string/vol" />
-                            <TextView
-                                android:id="@+id/volumen"
-                                style="@style/Etiqueta" />
-                            <TextView
-                                style="@style/Etiqueta"
-                                android:text="@string/can" />
-                        </LinearLayout>
-                        <LinearLayout
-                            style="@style/Fila">
-                            <ImageButton
-                                android:id="@+id/volMenos"
-                                style="@style/Tecla"
-                                android:src="@drawable/ic_menos"
-                                android:contentDescription="@string/vol_menos" />
-                            <Button
-                                android:id="@+id/numeros"
-                                style="@style/Tecla"
-                                android:text="@string/numeros" />
-                            <ImageButton
-                                android:id="@+id/canalMenos"
-                                style="@style/Tecla"
-                                android:src="@drawable/ic_menos"
-                                android:contentDescription="@string/canal_menos" />
-                        </LinearLayout>
-                        <LinearLayout
-                            style="@style/Fila">
-                            <ImageButton
-                                android:id="@+id/rebobinar"
-                                style="@style/Tecla"
-                                android:src="@drawable/ic_rebobinar"
-                                android:contentDescription="@string/rebobinar" />
-                            <ImageButton
-                                android:id="@+id/play"
-                                style="@style/Tecla"
-                                android:src="@drawable/ic_play"
-                                android:contentDescription="@string/play" />
-                            <ImageButton
-                                android:id="@+id/avanzar"
-                                style="@style/Tecla"
-                                android:src="@drawable/ic_avanzar"
-                                android:contentDescription="@string/avanzar" />
-                        </LinearLayout>
-                        <LinearLayout
-                            style="@style/Fila">
-                            <Button
-                                android:id="@+id/netflix"
-                                style="@style/Tecla"
-                                android:text="@string/netflix" />
-                            <Button
-                                android:id="@+id/youtube"
-                                style="@style/Tecla"
-                                android:text="@string/youtube" />
-                        </LinearLayout>
-                        <LinearLayout
-                            style="@style/Fila">
-                            <Button
-                                android:id="@+id/apps"
-                                style="@style/Tecla"
-                                android:text="@string/apps" />
-                        </LinearLayout>
-                    </LinearLayout>
+                        android:layout_marginTop="12dp"
+                        android:gravity="center"
+                        android:text="@string/firma"
+                        android:textColor="@color/suave"
+                        android:textSize="12sp" />
                 </LinearLayout>
             </LinearLayout>
         </FrameLayout>

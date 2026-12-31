@@ -61,4 +61,28 @@
         <item name="android:textColor">@color/texto</item>
         <item name="android:textSize">17sp</item>
     </style>
+    <style name="TeclaPlana" parent="Boton">
+        <item name="android:background">@drawable/toque_redondo</item>
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minWidth">52dp</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:scaleType">center</item>
+    </style>
+    <style name="FlechaAnillo" parent="Boton">
+        <item name="android:background">@drawable/toque_redondo</item>
+        <item name="android:layout_width">66dp</item>
+        <item name="android:layout_height">66dp</item>
+        <item name="android:scaleType">center</item>
+    </style>
+    <style name="PastillaV">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_margin">5dp</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:gravity">center</item>
+        <item name="android:background">@drawable/tecla</item>
+        <item name="android:paddingVertical">6dp</item>
+    </style>
 </resources>

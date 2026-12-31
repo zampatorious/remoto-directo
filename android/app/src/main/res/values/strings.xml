@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Mando TV</string>
+    <string name="app_name">Mando TV Orce</string>
     <string name="tele">Tele</string>
     <string name="buscando">Buscando la tele en tu WiFi…</string>
     <string name="conectando">Conectando con la tele…</string>
@@ -79,6 +79,7 @@
     <string name="conexion_activa">Mando conectado</string>
     <string name="conexion_texto">La tele sigue conectada aunque cambies de app.</string>
     <string name="desconectar">Desconectar</string>
+    <string name="firma">Mando TV Orce · Made in ZampaSW</string>
     <string name="pin_boton">Escribir el PIN</string>
     <string name="pin_sin_conexion">Se perdió la conexión. Buscando la tele otra vez para que muestre un código nuevo…</string>
     <string name="pin_ayuda">Escribe el PIN de 4 cifras que ves en la pantalla.</string>

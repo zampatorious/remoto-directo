@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="@color/toque">
+    <item>
+        <shape android:shape="oval">
+            <gradient android:type="radial" android:gradientRadius="72%p"
+                android:startColor="@color/acento2" android:endColor="@color/acento" />
+            <stroke android:width="2dp" android:color="@color/acento2" />
+        </shape>
+    </item>
+</ripple>

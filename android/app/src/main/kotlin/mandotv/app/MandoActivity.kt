@@ -191,16 +191,11 @@ class MandoActivity : Activity() {
         orientar(c)
     }
 
-    /** En horizontal, los dos bloques del mando van uno al lado del otro. */
+    /** Centra el mando y lo ensancha un poco en apaisado. */
     private fun orientar(c: Configuration) {
         val apaisado = c.screenWidthDp > c.screenHeightDp && c.screenWidthDp >= 560
-        findViewById<LinearLayout>(R.id.bloques).orientation =
-            if (apaisado) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
-        val ancho = if (apaisado) LinearLayout.LayoutParams(0, -2, 1f) else LinearLayout.LayoutParams(-1, -2)
-        for (id in listOf(R.id.bloque1, R.id.bloque2)) {
-            findViewById<View>(id).layoutParams = LinearLayout.LayoutParams(ancho)
-        }
-        val maximo = ((if (apaisado) 960 else 480) * resources.displayMetrics.density).toInt()
+        // El mando es una columna centrada; en apaisado solo la dejamos algo más ancha.
+        val maximo = ((if (apaisado) 520 else 480) * resources.displayMetrics.density).toInt()
         val pantalla = (c.screenWidthDp * resources.displayMetrics.density).toInt()
         for (panel in listOf(panelBuscar, panelMando)) {
             panel.layoutParams = (panel.layoutParams as FrameLayout.LayoutParams).apply { width = minOf(maximo, pantalla) }

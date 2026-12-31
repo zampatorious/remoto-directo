@@ -12,4 +12,6 @@
     <color name="acento2">#5AA0FF</color>
     <color name="rojo">#E0443E</color>
     <color name="rojo2">#B8322C</color>
+    <color name="netflix">#E50914</color>
+    <color name="blanco">#FFFFFF</color>
 </resources>
