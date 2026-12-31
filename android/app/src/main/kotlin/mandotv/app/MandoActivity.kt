@@ -598,7 +598,14 @@ class MandoActivity : Activity() {
                 return true
             }
         })
-        zona.setOnTouchListener { _, e -> gestos.onTouchEvent(e) }
+        zona.setOnTouchListener { _, e ->
+            // Evita que el ScrollView se quede con el deslizamiento vertical del panel táctil.
+            if (e.actionMasked == MotionEvent.ACTION_DOWN) {
+                zona.parent?.requestDisallowInterceptTouchEvent(true)
+            }
+            gestos.onTouchEvent(e)
+            true
+        }
     }
 
     private fun pulsar(v: View, tecla: Int) {
