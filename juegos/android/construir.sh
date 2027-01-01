@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Crea juegos/juegos-en-familia.apk. Necesita JDK 17+ y el SDK de Android (platforms;android-34, build-tools;34.0.0).
+# Crea juegos/juegos-en-familia.apk. Necesita JDK 17+ y el SDK de Android (platforms;android-34, build-tools;35.0.1).
 # La clave de firma se crea la primera vez en android/clave.jks y no se sube al repositorio:
 # guárdala, porque sin ella una versión nueva no se instala encima de la anterior.
 set -euo pipefail
 cd "$(dirname "$0")"
-SDK="${ANDROID_HOME:-/opt/android}"; BT="$SDK/build-tools/34.0.0"; JAR="$SDK/platforms/android-34/android.jar"
+SDK="${ANDROID_HOME:-/opt/android}"; BT="$SDK/build-tools/35.0.1"; JAR="$SDK/platforms/android-34/android.jar"
 CLAVE="${CLAVE:-clave.jks}"; PASE="${PASE:-juegosfamilia}"; SALIDA=../juegos-en-familia.apk
 OBRA="$(mktemp -d)"; mkdir -p "$OBRA/clases"
 "$BT/aapt2" compile --dir res -o "$OBRA/res.zip"

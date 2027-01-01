@@ -1,6 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.familia.juegos" android:versionCode="2" android:versionName="1.1">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.familia.juegos" android:versionCode="3" android:versionName="1.2">
   <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="34"/>
+  <!-- INTERNET solo para servir la página del mando en la red de casa -->
+  <uses-permission android:name="android.permission.INTERNET"/>
+  <!-- Para crear la señal WiFi de la tablet. Android exige el permiso de ubicación hasta la versión 12 -->
+  <uses-permission android:name="android.permission.ACCESS_WIFI_STATE"/>
+  <uses-permission android:name="android.permission.CHANGE_WIFI_STATE"/>
+  <uses-permission android:name="android.permission.NEARBY_WIFI_DEVICES" android:usesPermissionFlags="neverForLocation"/>
+  <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" android:maxSdkVersion="32"/>
+  <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" android:maxSdkVersion="32"/>
+  <uses-feature android:name="android.hardware.wifi" android:required="false"/>
+  <uses-feature android:name="android.hardware.location" android:required="false"/>
   <application android:label="@string/app" android:icon="@drawable/icono" android:theme="@style/Tema" android:allowBackup="true">
     <activity android:name=".Principal" android:exported="true"
         android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|density|fontScale|locale|layoutDirection"

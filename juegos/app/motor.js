@@ -193,7 +193,7 @@ function pintaTira(turno) {
 }
 function cabecera(titulo, conAyuda) {
   const son = lee('sonido', true);
-  $('#top').innerHTML = (vista === 'inicio' ? '' : '<button class="ic" data-t="salir" aria-label="Salir">✕</button>') +
+  $('#top').innerHTML = (vista === 'inicio' || window.WEB ? '' : '<button class="ic" data-t="salir" aria-label="Salir">✕</button>') +
     `<strong>${esc(titulo)}</strong>` + (conAyuda ? '<button class="ic" data-t="ayuda" aria-label="Cómo se juega">?</button>' : '') +
     `<button class="ic" data-t="son" aria-label="${son ? 'Quitar' : 'Poner'} sonido">${son ? '🔊' : '🔇'}</button>`;
   $('#top').onclick = e => {
@@ -218,7 +218,7 @@ function volver() {
   if (cierraModal) { cierraModal(null); return true; }
   if (vista === 'inicio') return false;
   if (vista === 'juego') {
-    modal('<h2>¿Salir de la partida?</h2><p>La ronda a medias se pierde. Los puntos de las rondas terminadas se conservan.</p>', [['no', 'Seguir jugando'], ['si', 'Salir', 'suave']])
+    modal('<h2>¿Salir de la partida?</h2><p>' + (partida.juego.guarda ? 'La partida queda guardada y podréis seguirla otro día.' : 'La ronda a medias se pierde. Los puntos de las rondas terminadas se conservan.') + '</p>', [['no', 'Seguir jugando'], ['si', 'Salir', 'suave']])
       .then(v => { if (v === 'si') inicio(); });
   } else inicio();
   return true;
@@ -227,18 +227,19 @@ window.atras = volver;
 
 /* ---------- inicio ---------- */
 async function inicio() {
-  limpia(); partida = null; vista = 'inicio'; cabecera('Juegos en familia');
-  if (jugadores.length < 2) return pantallaJugadores();
+  limpia(); partida = null; vista = 'inicio'; cabecera('Juegos en familia'); reposo();
+  if (jugadores.length < 1) return pantallaJugadores();
   const n = jugadores.length;
   const html = `<section class="mesa"><div class="sentados">${jugadores.map(p => `<span>${ficha(p)}<em>${esc(p.nombre)}</em></span>`).join('')}</div>` +
-    `<div class="fila">${boton('jugadores', 'Cambiar jugadores', 'suave')}${boton('marcador', 'Marcador', 'suave')}</div></section>` +
+    `<div class="fila">${boton('jugadores', 'Cambiar jugadores', 'suave')}${boton('marcador', 'Marcador', 'suave')}${hayMoviles() ? boton('moviles', '📱 Móviles', 'suave') : ''}</div></section>` +
     GRUPOS.map(g => `<section><h2 class="grupo">${g.nombre}</h2><div class="cartas">${JUEGOS.filter(j => j.grupo === g.id).map(j => {
       const falta = n < j.min;
-      return `<button class="carta g-${g.id} ${falta ? 'falta' : ''}" data-v="j:${j.id}"><span class="dib">${j.icono}</span><b>${j.nombre}</b><span>${j.lema}</span><em>${falta ? `Faltan jugadores: mínimo ${j.min}` : `${j.min}${j.max ? (j.max === j.min ? '' : ' a ' + j.max) : ' o más'} jugadores`}</em></button>`;
+      return `<button class="carta g-${g.id} ${falta ? 'falta' : ''}" data-v="j:${j.id}"><span class="dib">${j.icono}</span><b>${j.nombre}</b><span>${j.lema}</span><em>${falta ? `Faltan jugadores: mínimo ${j.min}` : `${j.min}${j.max ? (j.max === j.min ? '' : ' a ' + j.max) : ' o más'} ${j.max === 1 ? 'jugador' : 'jugadores'}`}</em></button>`;
     }).join('')}</div></section>`).join('');
   const v = await pide(html, { clase: 'inicio' });
   if (v === 'jugadores') return pantallaJugadores();
   if (v === 'marcador') return pantallaMarcador();
+  if (v === 'moviles') { await pantallaMoviles(); return inicio(); }
   const j = JUEGOS.find(x => 'j:' + x.id === v);
   if (n < j.min) {
     const r = await modal(`<h2>${j.nombre}</h2><p>Hacen falta al menos ${j.min} jugadores y ahora sois ${n}.</p>`, [['mas', 'Añadir jugadores'], ['no', 'Elegir otro juego', 'suave']]);
@@ -266,8 +267,8 @@ async function pantallaJugadores() {
   };
   const repinta = () => {
     $('.lista').innerHTML = filas();
-    $('#listos').disabled = l.length < 2;
-    $('#cuantos').textContent = l.length < 2 ? 'Añade al menos 2 jugadores.' : `Sois ${l.length}. Poned los nombres en el orden en que estáis sentados.`;
+    $('#listos').disabled = l.length < 1;
+    $('#cuantos').textContent = l.length < 2 ? 'Añade a todos los que vais a jugar. Con una sola persona solo hay solitario.' : `Sois ${l.length}. Poned los nombres en el orden en que estáis sentados.`;
   };
   await pide(`<h1>¿Quién juega?</h1><div class="alta"><input class="txt" maxlength="14" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Nombre" aria-label="Nombre del jugador">${boton('mete', 'Añadir')}</div><p class="error" role="alert"></p><p id="cuantos"></p><ul class="lista"></ul>` +
     `<div class="fila"><button class="bt" id="listos" data-v="listos">A jugar</button></div>`, {
@@ -277,10 +278,10 @@ async function pantallaJugadores() {
       if (a === 'mete') { mete(); $('.txt').focus(); }
       if (a === 'quita') { l.splice(+i, 1); repinta(); }
       if (a === 'sube') { [l[i - 1], l[i]] = [l[i], l[i - 1]]; repinta(); }
-      if (a === 'listos' && mete() && l.length > 1) return 'ok';
+      if (a === 'listos' && mete() && l.length) return 'ok';
     },
   });
-  jugadores = l; guarda('jugadores', l);
+  jugadores = l; guarda('jugadores', l); saludaMoviles();
   return inicio();
 }
 
@@ -296,32 +297,57 @@ async function pantallaMarcador() {
 }
 
 /* ---------- ciclo de un juego ---------- */
+/* Un juego con max menor que la mesa pregunta quiénes juegan.
+   ronda() recibe guarda(estado) para poder seguir otro día; al reanudar recibe ese estado. */
 async function prepara(j) {
-  vista = 'prepara'; cabecera(j.nombre, j);
-  const def = Object.assign({}, lee('o_' + j.id, {})), ops = {};
+  limpia(); partida = null; vista = 'prepara'; cabecera(j.nombre, j);
+  const def = lee('o_' + j.id, {}), ops = {}, sobran = j.max && jugadores.length > j.max;
   (j.opciones || []).forEach(o => { ops[o.id] = o.valores.some(v => v[0] === def[o.id]) ? def[o.id] : o.def; });
-  await pide(`<div class="dib gr">${j.icono}</div><h1>${j.nombre}</h1><ol class="reglas">${j.reglas.map(r => `<li>${r}</li>`).join('')}</ol>` +
+  let mesa = jugadores.map(p => p.id);
+  if (sobran) { mesa = lee('m_' + j.id, []).filter(id => mesa.indexOf(id) >= 0).slice(0, j.max); if (mesa.length < j.min) mesa = jugadores.slice(0, j.max).map(p => p.id); }
+  let sal = lee('s_' + j.id, null);
+  if (sal && !sal.ids.every(id => jugadores.some(p => p.id === id))) sal = null;
+  const cuantos = j.min === j.max ? (j.min === 1 ? 'Elige a una persona.' : `Elegid a ${j.min} personas.`) : `Elegid de ${j.min} a ${j.max} personas.`;
+  const v = await pide(`<div class="dib gr">${j.icono}</div><h1>${j.nombre}</h1><ol class="reglas">${j.reglas.map(r => `<li>${r}</li>`).join('')}</ol>` +
+    (sobran ? `<div class="ajuste"><b>¿Quién juega?</b> ${cuantos}<div>${jugadores.map(p => `<button class="chip ${mesa.indexOf(p.id) >= 0 ? 'si' : ''}" aria-pressed="${mesa.indexOf(p.id) >= 0}" data-v="q:${p.id}">${esc(p.nombre)}</button>`).join('')}</div></div>` : '') +
     (j.opciones || []).map(o => `<div class="ajuste"><b>${o.nombre}</b><div>${o.valores.map(v => `<button class="chip ${ops[o.id] === v[0] ? 'si' : ''}" aria-pressed="${ops[o.id] === v[0]}" data-v="o:${o.id}:${esc(v[0])}">${v[1]}</button>`).join('')}</div></div>`).join('') +
-    botones(boton('ya', 'Empezar')), {
+    (j.movil && hayMoviles() ? `<div class="ajuste"><b>Cartas en el móvil</b><div><button class="chip" data-v="moviles">📱 ${enlazados().length ? `Enlazados: ${enlazados().map(p => esc(p.nombre)).join(', ')}` : 'Enlazar móviles'}</button></div></div>` : '') +
+    '<p class="error" role="alert"></p>' +
+    botones(sal ? boton('sigue', 'Seguir la partida guardada', 'bien') : '', boton('ya', sal ? 'Empezar otra' : 'Empezar')), {
     al: (v, b) => {
-      if (v === 'ya') return v;
-      const k = v.split(':'); ops[k[1]] = k.slice(2).join(':');
-      $$('.chip', b.parentNode).forEach(c => { c.classList.toggle('si', c === b); c.setAttribute('aria-pressed', c === b); });
+      const k = v.split(':');
+      if (k[0] === 'o') {
+        ops[k[1]] = k.slice(2).join(':');
+        $$('.chip', b.parentNode).forEach(c => { c.classList.toggle('si', c === b); c.setAttribute('aria-pressed', c === b); });
+      } else if (k[0] === 'q') {
+        if (mesa.indexOf(k[1]) >= 0) mesa = mesa.filter(x => x !== k[1]); else mesa.push(k[1]);
+        while (mesa.length > j.max) mesa.shift();
+        $$('.chip', b.parentNode).forEach(c => { const si = mesa.indexOf(c.dataset.v.slice(2)) >= 0; c.classList.toggle('si', si); c.setAttribute('aria-pressed', si); });
+      } else if (v === 'ya' && mesa.length < j.min) $('.error').textContent = cuantos;
+      else return v;
     },
   });
-  guarda('o_' + j.id, ops);
+  if (v === 'moviles') { await pantallaMoviles(); return prepara(j); }
+  const sigue = v === 'sigue';
+  if (!sigue) { guarda('o_' + j.id, ops); if (sobran) guarda('m_' + j.id, mesa); guarda('s_' + j.id, null); }
+  const op = sigue ? sal.ops : ops, sillas = jugadores.filter(p => (sigue ? sal.mesa : mesa).indexOf(p.id) >= 0);
   vista = 'juego';
-  partida = { juego: j, orden: jugadores, pts: {} };
-  const ini = azar(jugadores.length);
+  partida = { juego: j, orden: sillas, pts: sigue ? sal.pts : {} };
+  const ini = azar(sillas.length);
   for (let ronda = 0; ; ronda++) {
-    const antes = Object.assign({}, partida.pts);
-    partida.orden = rota(jugadores, (ini + ronda) % jugadores.length);
-    const fin = await j.ronda({ ps: partida.orden.slice(), o: ops, ronda });
+    const antes = Object.assign({}, partida.pts), vieja = sigue && ronda === 0;
+    partida.orden = vieja ? sal.ids.map(id => sillas.find(p => p.id === id)) : rota(sillas, (ini + ronda) % sillas.length);
+    const orden = partida.orden, mesaIds = sillas.map(p => p.id);
+    const fin = await j.ronda({
+      ps: orden.slice(), o: op, ronda, estado: vieja ? sal.estado : null,
+      guarda: e => guarda('s_' + j.id, { ids: orden.map(p => p.id), mesa: mesaIds, pts: antes, ops: op, estado: e }),
+    });
+    guarda('s_' + j.id, null);
     relojes.forEach(clearInterval); relojes = [];
     const noche = lee('noche', {});
-    jugadores.forEach(p => { const d = (partida.pts[p.id] || 0) - (antes[p.id] || 0); if (d) noche[p.nombre] = (noche[p.nombre] || 0) + d; });
+    sillas.forEach(p => { const d = (partida.pts[p.id] || 0) - (antes[p.id] || 0); if (d) noche[p.nombre] = (noche[p.nombre] || 0) + d; });
     guarda('noche', noche);
-    const v = await pide(`${fin}<h2>Puntos de esta partida</h2>${tabla(jugadores, p => partida.pts[p.id] || 0)}` + botones(boton('otra', 'Otra ronda'), boton('fin', 'Cambiar de juego', 'suave')), { clase: 'fin' });
+    const v = await pide(`${fin}<h2>Puntos de esta partida</h2>${tabla(sillas, p => partida.pts[p.id] || 0)}` + botones(boton('otra', 'Otra ronda'), boton('fin', 'Cambiar de juego', 'suave')), { clase: 'fin', hoja: fin.indexOf('tablero') >= 0 ? 'ancha' : '' });
     if (v === 'fin') return inicio();
   }
 }

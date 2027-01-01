@@ -6,6 +6,7 @@ const GRUPOS = [
   { id: 'palabra', nombre: 'Palabras y pistas' },
   { id: 'charla', nombre: 'Para conocerse y picarse' },
   { id: 'mesa', nombre: 'De mesa de toda la vida' },
+  { id: 'cartas', nombre: 'Cartas' },
 ];
 const espera = ms => new Promise(ok => { const t = cada(() => { clearInterval(t); ok(); }, ms); });
 const lista = l => l.map(nom).join(', ').replace(/, ([^,]*)$/, ' y $1');

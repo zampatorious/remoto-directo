@@ -32,6 +32,7 @@ const url = 'file://' + path.join(__dirname, '../app/index.html');
       while (rondas < 2 && pasos++ < 9000) {
         await p.waitForTimeout(12);
         const e = await p.evaluate(({ pasos }) => {
+          const mo = document.querySelector('#modal'); if (!mo.hidden) { const l = [...mo.querySelectorAll('[data-v]')], si = l.find(x => x.dataset.v === 'si'); (si && Math.random() < .2 ? si : l.find(x => x.dataset.v !== 'si')).click(); return 'x'; }
           const st = document.querySelector('#stage'), h = st.firstElementChild; if (!h) return 'x';
           const an = h.scrollWidth > h.clientWidth + 2 || document.querySelector('#stage').scrollWidth > st.clientWidth + 2;
           const und = /undefined|NaN|\[object/.test(h.textContent);
@@ -39,9 +40,10 @@ const url = 'file://' + path.join(__dirname, '../app/index.html');
           h.querySelectorAll('.txt').forEach((x, i) => { x.value = ['mar', 'sol', 'luz', 'pez', 'flor', 'tren', 'nube'][(pasos * 3 + i * 5) % 7]; });
           const cv = h.querySelector('canvas');
           if (cv) { const q = cv.getBoundingClientRect(), ev = (t, k) => cv.dispatchEvent(new PointerEvent(t, { pointerId: 1, clientX: q.left + q.width * ((pasos * .13 + k) % 1), clientY: q.top + q.height * ((pasos * .29 + k * .7) % 1) })); ev('pointerdown', .1); ev('pointermove', .3); ev('pointermove', .5); ev('pointerup', .5); }
-          let bs = [...h.querySelectorAll('button[data-v]:not(:disabled)')].filter(x => x.dataset.v !== 'borra' && x.dataset.v !== 'vacia');
+          let bs = [...h.querySelectorAll('[data-v]:not(:disabled)')].filter(x => x.dataset.v !== 'borra' && x.dataset.v !== 'vacia' && !/^ver:/.test(x.dataset.v));
+          const pone = bs.filter(x => x.classList.contains('dest')); if (pone.length) bs = pone;
           const ok = bs.find(x => x.dataset.v === 'ok'); const t = ok && Math.random() < .8 ? ok : bs[Math.floor(Math.random() * bs.length)];
-          t && t.click(); return an ? 'ancho' : und ? 'undef:' + h.textContent.slice(0, 200) : '';
+          t && t.dispatchEvent(new MouseEvent('click', { bubbles: true })); return an ? 'ancho' : und ? 'undef:' + h.textContent.slice(0, 200) : '';
         }, { pasos });
         if (e === 'fin') rondas++; else if (e && e !== 'x') vistas.add(e);
       }
