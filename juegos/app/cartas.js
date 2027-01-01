@@ -24,7 +24,7 @@ const Brisca = (() => {
 })();
 
 JUEGOS.push({
-  id: 'brisca', grupo: 'cartas', nombre: 'La Brisca', icono: '🎴', min: 2, max: 4, guarda: true, movil: true, lema: 'Baraja española. Cada uno con sus cartas en el móvil.',
+  id: 'brisca', grupo: 'cartas', nombre: 'La Brisca', icono: '🎴', min: 2, max: 4, guarda: true, movil: true, lema: 'Baraja española. En la misma tablet o con las cartas en el móvil.',
   reglas: ['Cada uno tiene tres cartas. La que queda boca arriba marca el triunfo.', 'Por turnos, echad una carta. No hace falta seguir el palo.', 'Gana la baza la carta más alta del palo de salida, o el triunfo más alto. Orden: as, tres, rey, caballo, sota, 7, 6, 5, 4, 2.', 'Valen: as 11, tres 10, rey 4, caballo 3, sota 2. Gana quien más sume de 120.', 'Quien gana la baza roba primero y sale.', 'Puntos: 2 para quien gane y 1 si empata.', 'Dibujos de la baraja: Basquetteur, en Wikimedia Commons, con licencia CC BY-SA 3.0.'],
   opciones: [{ id: 'eq', nombre: 'Con 4 jugadores', def: 'si', valores: [['si', 'Por parejas'], ['no', 'Cada uno por su cuenta']] }, { id: 'cam', nombre: 'Cambiar el triunfo con el 7 o el 2', def: 'si', valores: [['si', 'Sí, tras ganar una baza'], ['no', 'No']] }],
   async ronda({ ps, o, estado, guarda }) {

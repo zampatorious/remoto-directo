@@ -308,10 +308,11 @@ async function prepara(j) {
   let sal = lee('s_' + j.id, null);
   if (sal && !sal.ids.every(id => jugadores.some(p => p.id === id))) sal = null;
   const cuantos = j.min === j.max ? (j.min === 1 ? 'Elige a una persona.' : `Elegid a ${j.min} personas.`) : `Elegid de ${j.min} a ${j.max} personas.`;
-  const v = await pide(`<div class="dib gr">${j.icono}</div><h1>${j.nombre}</h1><ol class="reglas">${j.reglas.map(r => `<li>${r}</li>`).join('')}</ol>` +
+  const v = await pide(`<div class="dib gr">${j.icono}</div><h1>${j.nombre}</h1>` +
+    (j.movil && hayMoviles() ? `<div class="ajuste"><b>¿Dónde ve cada uno sus cartas?</b><div>${[['tablet', 'Todos en esta tablet'], ['movil', `📱 Cada uno en su móvil${enlazados().length ? ` (${enlazados().length})` : ''}`]].map(v => `<button class="chip ${(lee('manos', 'tablet') === 'movil' && enlazados().length ? 'movil' : 'tablet') === v[0] ? 'si' : ''}" data-v="manos:${v[0]}">${v[1]}</button>`).join('')}</div><p>${j.pista || 'En la tablet, cada uno la coge en su turno y solo ve sus cartas.'}</p></div>` : '') +
+    `<ol class="reglas">${j.reglas.map(r => `<li>${r}</li>`).join('')}</ol>` +
     (sobran ? `<div class="ajuste"><b>¿Quién juega?</b> ${cuantos}<div>${jugadores.map(p => `<button class="chip ${mesa.indexOf(p.id) >= 0 ? 'si' : ''}" aria-pressed="${mesa.indexOf(p.id) >= 0}" data-v="q:${p.id}">${esc(p.nombre)}</button>`).join('')}</div></div>` : '') +
     (j.opciones || []).map(o => `<div class="ajuste"><b>${o.nombre}</b><div>${o.valores.map(v => `<button class="chip ${ops[o.id] === v[0] ? 'si' : ''}" aria-pressed="${ops[o.id] === v[0]}" data-v="o:${o.id}:${esc(v[0])}">${v[1]}</button>`).join('')}</div></div>`).join('') +
-    (j.movil && hayMoviles() ? `<div class="ajuste"><b>Cartas en el móvil</b><div><button class="chip" data-v="moviles">📱 ${enlazados().length ? `Enlazados: ${enlazados().map(p => esc(p.nombre)).join(', ')}` : 'Enlazar móviles'}</button></div></div>` : '') +
     (j.tres && window.THREE ? `<div class="ajuste"><b>Vista</b><div>${[[true, 'En 3D'], [false, 'Plana']].map(v => `<button class="chip ${Tres.quiere() === v[0] ? 'si' : ''}" data-v="vista:${v[0]}">${v[1]}</button>`).join('')}</div></div>` : '') +
     '<p class="error" role="alert"></p>' +
     botones(sal ? boton('sigue', 'Seguir la partida guardada', 'bien') : '', boton('ya', sal ? 'Empezar otra' : 'Empezar')), {
@@ -320,6 +321,9 @@ async function prepara(j) {
       if (k[0] === 'o') {
         ops[k[1]] = k.slice(2).join(':');
         $$('.chip', b.parentNode).forEach(c => { c.classList.toggle('si', c === b); c.setAttribute('aria-pressed', c === b); });
+      } else if (k[0] === 'manos') {
+        guarda('manos', k[1]); if (k[1] === 'movil') return 'moviles';
+        $$('.chip', b.parentNode).forEach(c => c.classList.toggle('si', c === b));
       } else if (k[0] === 'vista') {
         guarda('vista3d', k[1] === 'true'); $$('.chip', b.parentNode).forEach(c => c.classList.toggle('si', c === b));
       } else if (k[0] === 'q') {

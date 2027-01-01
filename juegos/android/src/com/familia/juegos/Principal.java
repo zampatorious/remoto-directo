@@ -2,11 +2,12 @@ package com.familia.juegos;
 
 import android.Manifest;
 import android.app.Activity;
+import android.bluetooth.BluetoothAdapter;
+import android.bluetooth.BluetoothManager;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Bundle;
-import android.provider.Settings;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebSettings;
@@ -24,12 +25,14 @@ import java.util.List;
 import java.util.Map;
 
 /** Ventana única que muestra los juegos guardados dentro de la app y enlaza los móviles de la red de casa. */
-public class Principal extends Activity implements Movil.Oyente, Zona.Aviso {
+public class Principal extends Activity implements Movil.Oyente, Zona.Aviso, Azul.Aviso {
     private WebView web;
     private Servidor servidor;
     private boolean viva = true;
     private final Map<Integer, Movil> moviles = new HashMap<>();
     private int siguiente = 1;
+    private Azul azul;                     // emisión por Bluetooth, si se ha pedido
+    private String clave;
     private Zona zona;                     // señal WiFi propia, si se ha pedido
 
     @Override
@@ -56,6 +59,7 @@ public class Principal extends Activity implements Movil.Oyente, Zona.Aviso {
     @Override
     protected void onDestroy() {
         viva = false;
+        if (azul != null) azul.cierra();
         if (zona != null) zona.cierra();
         if (servidor != null) servidor.cierra();
         web.destroy();
@@ -65,8 +69,7 @@ public class Principal extends Activity implements Movil.Oyente, Zona.Aviso {
     /** Lo que puede llamar la página. */
     private final class Puente {
         @JavascriptInterface public void wifi() { runOnUiThread(Principal.this::abreWifi); }
-        @JavascriptInterface public void bt() { runOnUiThread(Principal.this::abreBt); }
-        @JavascriptInterface public void ajustes(String cual) { runOnUiThread(() -> abreAjustes(cual)); }
+        @JavascriptInterface public void bt() { runOnUiThread(Principal.this::pideBt); }
         @JavascriptInterface public void zona() { runOnUiThread(Principal.this::pideZona); }
         @JavascriptInterface public void envia(String id, String m) {
             runOnUiThread(() -> {
@@ -81,11 +84,16 @@ public class Principal extends Activity implements Movil.Oyente, Zona.Aviso {
         if (viva) web.evaluateJavascript("window.enlaceEvento && enlaceEvento(" + JSONObject.quote(o.toString()) + ")", null);
     }
 
-    private void arranca() throws IOException {
-        if (servidor != null) return;
+    /** Cambia cada vez que se abre la app. */
+    private String clave() {
+        if (clave != null) return clave;
         String letras = "abcdefghjkmnpqrstuvwxyz23456789"; SecureRandom r = new SecureRandom(); StringBuilder k = new StringBuilder();
         for (int i = 0; i < 12; i++) k.append(letras.charAt(r.nextInt(letras.length())));
-        servidor = new Servidor(n -> getAssets().open(n), k.toString(), this);
+        return clave = k.toString();
+    }
+
+    private void arranca() throws IOException {
+        if (servidor == null) servidor = new Servidor(n -> getAssets().open(n), clave(), this);
     }
 
     private JSONArray enlaces(List<String> direcciones) {
@@ -100,21 +108,27 @@ public class Principal extends Activity implements Movil.Oyente, Zona.Aviso {
         evento("t", "wifi", "l", enlaces(Servidor.direcciones()));
     }
 
-    /** Enlace por la red que la tablet comparte por Bluetooth. Android no deja encenderla desde una app. */
-    private void abreBt() {
-        try { arranca(); } catch (IOException e) { return; }
-        String nombre = null;
-        if (Build.VERSION.SDK_INT >= 25) nombre = Settings.Global.getString(getContentResolver(), Settings.Global.DEVICE_NAME);
-        evento("t", "bt", "nombre", nombre == null ? "" : nombre, "l", enlaces(Servidor.bluetooth()));
-    }
+    /* ---------- Bluetooth ---------- */
+    /** La página del mando tiene que venir de una dirección https para que Chrome le deje usar el Bluetooth. */
+    private static final String PAGINA = "https://zampatorious.github.io/remoto-directo/juegos/app/movil.html#bt.";
 
-    /** Cada fabricante guarda la pantalla de compartir en un sitio: se prueba hasta que una abra. */
-    private void abreAjustes(String cual) {
-        Intent[] l = "bluetooth".equals(cual) ? new Intent[]{new Intent(Settings.ACTION_BLUETOOTH_SETTINGS), new Intent(Settings.ACTION_SETTINGS)}
-                : new Intent[]{new Intent("android.settings.TETHER_SETTINGS"), new Intent().setClassName("com.android.settings", "com.android.settings.TetherSettings"),
-                    new Intent(Settings.ACTION_WIRELESS_SETTINGS), new Intent(Settings.ACTION_SETTINGS)};
-        for (Intent i : l) try { startActivity(i); return; } catch (RuntimeException noEsta) { /* la siguiente */ }
+    private void pideBt() {
+        if (!getPackageManager().hasSystemFeature(PackageManager.FEATURE_BLUETOOTH_LE)) { sinBluetooth("Esta tablet no tiene el Bluetooth que hace falta."); return; }
+        if (Build.VERSION.SDK_INT >= 31 && checkSelfPermission(Manifest.permission.BLUETOOTH_ADVERTISE) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.BLUETOOTH_ADVERTISE, Manifest.permission.BLUETOOTH_CONNECT}, 2); return;
+        }
+        BluetoothAdapter b = ((BluetoothManager) getSystemService(BLUETOOTH_SERVICE)).getAdapter();
+        if (b == null) { sinBluetooth("Esta tablet no tiene Bluetooth."); return; }
+        if (!b.isEnabled()) { startActivityForResult(new Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE), 3); return; }
+        if (azul != null) azul.cierra();
+        azul = new Azul(this, clave(), this, this);
+        try { azul.abre(); } catch (RuntimeException e) { sinBluetooth("El Bluetooth de la tablet no responde. Apágalo, enciéndelo y prueba otra vez."); }
     }
+    @Override protected void onActivityResult(int codigo, int r, Intent i) {
+        if (codigo == 3) { if (r == RESULT_OK) pideBt(); else sinBluetooth("Hace falta encender el Bluetooth de la tablet."); }
+    }
+    @Override public void emitiendo(String nombre) { runOnUiThread(() -> evento("t", "bt", "nombre", nombre, "url", PAGINA + clave())); }
+    @Override public void sinBluetooth(String m) { runOnUiThread(() -> evento("t", "sinbt", "m", m)); }
 
     /* ---------- señal propia ---------- */
     private void pideZona() {
@@ -127,6 +141,10 @@ public class Principal extends Activity implements Movil.Oyente, Zona.Aviso {
     @Override
     public void onRequestPermissionsResult(int codigo, String[] permisos, int[] dados) {
         if (permisos.length == 0) return;
+        if (codigo == 2) {
+            for (int d : dados) if (d != PackageManager.PERMISSION_GRANTED) { sinBluetooth("Sin ese permiso la tablet no puede emitir por Bluetooth. Puedes darlo en Ajustes, Aplicaciones, Juegos en familia."); return; }
+            pideBt(); return;
+        }
         if (checkSelfPermission(permisos[0]) == PackageManager.PERMISSION_GRANTED) abreZona();
         else evento("t", "aviso", "m", "Sin ese permiso la tablet no puede crear la señal. Puedes darlo en Ajustes, Aplicaciones, Juegos en familia, o usar la WiFi de casa.");
     }

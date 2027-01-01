@@ -9,9 +9,11 @@ App de Android con 29 juegos de grupo para jugar en una sola tablet, por turnos 
 
 ## Cartas en el móvil
 
-En La Brisca y Magnate cada jugador puede ver sus cartas en su móvil (iPhone o Android) sin instalar nada. Hay tres formas de conectarse, y en todas se escanea un código QR: por Bluetooth (la tablet comparte su red por Bluetooth; en iPhone no suele funcionar), con una señal WiFi que crea la tablet (Android 8 o posterior) o con la WiFi en la que ya esté. `Servidor.java` sirve la página `app/movil.html` y pasa los mensajes; el enlace lleva una clave que cambia cada vez que se abre la app.
+En La Brisca y Magnate cada jugador puede ver sus cartas en su móvil (iPhone o Android) sin instalar nada. Hay tres formas de conectarse, y en todas se escanea un código QR: por Bluetooth (la tablet emite con `Azul.java` y el móvil se conecta desde Chrome en Android; la página se sirve desde GitHub Pages y queda guardada en el móvil), con una señal WiFi que crea la tablet (Android 8 o posterior) o con la WiFi en la que ya esté. `Servidor.java` sirve la página `app/movil.html` y pasa los mensajes; el enlace lleva una clave que cambia cada vez que se abre la app.
 
-Los permisos de WiFi (y de ubicación hasta Android 12) solo se piden al crear la señal.
+También se puede jugar todo en la misma tablet, pasándola en cada turno.
+
+Los permisos de Bluetooth, de WiFi (y de ubicación hasta Android 12) solo se piden al emitir o crear la señal.
 
 ## Tableros en 3D
 

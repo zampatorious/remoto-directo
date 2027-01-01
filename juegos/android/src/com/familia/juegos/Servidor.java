@@ -53,24 +53,12 @@ final class Servidor {
 
     int puerto() { return puerta.getLocalPort(); }
 
-    private static boolean esBluetooth(NetworkInterface n) { return n.getName().startsWith("bt-") || n.getName().startsWith("bnep"); }
-
-    /** Direcciones de la red que la tablet comparte por Bluetooth. */
-    static List<String> bluetooth() {
-        List<String> l = new ArrayList<>();
-        try {
-            for (NetworkInterface n : Collections.list(NetworkInterface.getNetworkInterfaces())) if (n.isUp() && esBluetooth(n))
-                for (InetAddress a : Collections.list(n.getInetAddresses())) if (a instanceof Inet4Address) l.add(a.getHostAddress());
-        } catch (IOException e) { /* sin red */ }
-        return l;
-    }
-
     /** Direcciones de la red local; primero la WiFi y la zona WiFi propia. */
     static List<String> direcciones() {
         List<String> buenas = new ArrayList<>(), otras = new ArrayList<>();
         try {
             for (NetworkInterface n : Collections.list(NetworkInterface.getNetworkInterfaces())) {
-                if (!n.isUp() || n.isLoopback() || esBluetooth(n)) continue;
+                if (!n.isUp() || n.isLoopback()) continue;
                 for (InetAddress a : Collections.list(n.getInetAddresses())) {
                     if (!(a instanceof Inet4Address) || !a.isSiteLocalAddress()) continue;
                     String i = n.getName();

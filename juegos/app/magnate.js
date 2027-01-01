@@ -39,7 +39,7 @@ const Magnate = (() => {
 })();
 
 JUEGOS.push({
-  id: 'magnate', grupo: 'mesa', nombre: 'Magnate', icono: '🏘️', min: 2, max: 6, guarda: true, tres: true, movil: true, lema: 'Compra ciudades, construye y arruina a la familia.',
+  id: 'magnate', grupo: 'mesa', nombre: 'Magnate', icono: '🏘️', min: 2, max: 6, guarda: true, tres: true, movil: true, pista: 'En la tablet se juega entero. En el móvil, además, cada uno ve su dinero y sus propiedades.', lema: 'Compra ciudades, construye y arruina a la familia.',
   reglas: ['Tirad los dados y avanzad. Si caes en una propiedad libre, puedes comprarla; si no la quieres, sale a subasta.', 'Si es de otro, pagas alquiler. Con todo el color se cobra el doble y se pueden construir casas, siempre por igual.', 'Al pasar por la Salida cobras 200. Con dobles repites; al tercer doble vas a la cárcel.', 'De la cárcel se sale con dobles, pagando 50 o con una carta. Al tercer intento se paga.', 'En tu turno puedes construir, hipotecar y hacer tratos.', 'Gana el último en pie, o el más rico al acabar el tiempo. Puntos: 3 para quien gane.'],
   opciones: [{ id: 'min', nombre: 'Duración', def: '60', valores: [['30', '30 min'], ['60', '1 hora'], ['120', '2 horas'], ['0', 'Hasta que quede uno']] }],
   async ronda({ ps, o, estado, guarda }) {

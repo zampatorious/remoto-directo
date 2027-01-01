@@ -1,4 +1,4 @@
-/* Enlace con los móviles por la señal WiFi que crea la tablet, o por la de casa: escanean un código QR y juegan en su navegador, sin instalar nada.
+/* Enlace con los móviles por Bluetooth, por la señal WiFi que crea la tablet o por la de casa: escanean un código QR y juegan en su navegador, sin instalar nada.
    La tablet es la mesa; cada móvil enseña la mano de su dueño.
    El servidor está en Java (objeto Nativo); aquí van los mensajes, siempre datos y nunca HTML. */
 'use strict';
@@ -9,7 +9,7 @@ let oyente = null;       // turno que espera respuesta de un móvil
 let numVista = 0;
 let pintaMoviles = null; // repinta la pantalla de enlace si está abierta
 let red = null, avisoRed = ''; // señal propia: {ssid, clave, l}
-let urlBt = null, tablet = ''; // dirección por Bluetooth y nombre con el que se ve la tablet
+let azul = null, avisoBt = ''; // emisión por Bluetooth: {nombre, url}
 let urls = null;         // direcciones de la tablet; null hasta que contesta
 
 const conexion = p => Object.keys(moviles).find(c => moviles[c] === p.id);
@@ -37,7 +37,7 @@ function delMovil(c, m) {
   if (m.t === 'soy') {
     const p = jugadores.find(x => x.id === m.p); if (!p) return envia(c, listaJug());
     const otro = conexion(p); if (otro && otro !== c) { moviles[otro] = null; envia(otro, listaJug()); }
-    moviles[c] = p.id;
+    moviles[c] = p.id; guarda('manos', 'movil');
     envia(c, { t: 'vista', v: ultima[p.id] ? JSON.parse(ultima[p.id]) : ESPERA });
     if (pintaMoviles) pintaMoviles();
   } else if (m.t === 'toca' && oyente && moviles[c] === oyente.pid && m.n === oyente.n && oyente.val.indexOf(m.v) >= 0) {
@@ -54,7 +54,8 @@ window.enlaceEvento = txt => {
   if (e.t === 'sale') delete moviles[e.id];
   if (e.t === 'msg') return delMovil(String(e.id), m);
   if (e.t === 'wifi') urls = e.l;
-  if (e.t === 'bt') { if (urlBt && e.l.join() === urlBt.join()) return; urlBt = e.l; tablet = e.nombre || ''; }
+  if (e.t === 'bt') { azul = e; avisoBt = ''; }
+  if (e.t === 'sinbt') { azul = null; avisoBt = e.m; }
   if (e.t === 'zona') { red = e; avisoRed = ''; }
   if (e.t === 'sinzona') { red = null; avisoRed = e.m; }
   if (e.t === 'aviso') avisoRed = e.m;
@@ -80,7 +81,7 @@ function pintaVista(v) {
 /* Pide una jugada privada a p: en su móvil si está enlazado y, si no, pasando la tablet.
    mesa es lo que ve todo el mundo en la tablet mientras tanto. */
 async function pideMano(p, v, mesa) {
-  if (conexion(p)) {
+  if (conexion(p) && lee('manos', 'tablet') === 'movil') {
     const n = ++numVista, val = (v.cartas || []).filter(c => c.v !== undefined).map(c => c.v).concat((v.bot || []).map(b => b[0]));
     manda(p, Object.assign({ n }, v));
     const r = await pide(`${mesa}<p>📱 ${nom(p)} elige en su móvil. Si no responde, puede jugar aquí.</p>` + botones(boton('tablet:', 'Jugar en la tablet', 'suave')), { turno: p, monta: (s, fin) => { oyente = { pid: p.id, n, val, fin }; } });
@@ -107,31 +108,28 @@ async function pantallaMoviles() {
   const propia = () => red
     ? `<div class="pasos"><div><h2>1. Conéctate</h2>${dibujaQR(qrWifi(red))}<p>WiFi <b class="url">${esc(red.ssid)}</b><br>Contraseña <b class="url">${esc(red.clave)}</b></p></div><div><h2>2. Abre tus cartas</h2>${red.l.length ? `${dibujaQR(red.l[0])}<p>O escribe en el navegador<br>${dir(red.l)}</p>` : '<p class="nota">La señal está creada, pero falta la dirección. Toca «Actualizar».</p>'}</div></div><p>Escanea los dos códigos con la cámara, en orden, y elige tu nombre. Si el móvil avisa de que esta red no tiene internet, sigue conectado.</p>`
     : `<p>La tablet crea una señal WiFi solo para jugar. No hace falta router ni internet, y en los móviles no se instala nada.</p>${avisoRed ? `<p class="nota" role="alert">${esc(avisoRed)}</p>` : ''}${botones(boton('crea', 'Crear la señal'))}`;
-  const blue = () => `<div class="pasos"><div><h2>1. En la tablet</h2><p>Enciende el Bluetooth y activa <b>Compartir por Bluetooth</b>. También puede llamarse «Anclaje a red Bluetooth».</p>${botones(boton('ajbt', 'Abrir ajustes', urlBt && urlBt.length ? 'suave' : ''))}</div>` +
-    `<div><h2>2. En cada móvil</h2><p>Apaga la WiFi y los datos. En Bluetooth, empareja ${tablet ? `<b class="url">${esc(tablet)}</b>` : 'la tablet'}. Si aparece <b>Acceso a Internet</b> junto a su nombre, actívalo.</p>${botones(boton('ajpar', 'Hacer visible la tablet', 'suave'))}</div>` +
-    `<div><h2>3. Abre tus cartas</h2>${urlBt && urlBt.length ? `${dibujaQR(urlBt[0])}<p>O escribe en el navegador<br>${dir(urlBt)}</p>` : '<p class="nota">El código sale aquí en cuanto actives el paso 1.</p>'}</div></div><p>En iPhone este camino no suele funcionar: usa «La tablet crea la señal».</p>`;
+  const blue = () => azul
+    ? `<div class="pasos"><div><h2>1. Escanea</h2>${dibujaQR(azul.url)}</div><div><h2>2. Conéctate</h2><ol class="reglas"><li>Se abre una página en Chrome.</li><li>Toca <b>Conectar</b> y elige ${azul.nombre ? `<b class="url">${esc(azul.nombre)}</b>` : 'la tablet'}.</li><li>Elige tu nombre y te salen tus cartas.</li></ol></div></div><p>Solo la primera vez, cada móvil necesita internet para abrir la página. En iPhone usa «La tablet crea la señal».</p>`
+    : `<p>Los móviles Android se conectan a la tablet como a unos auriculares, sin WiFi y sin instalar nada. En iPhone usa «La tablet crea la señal».</p>${avisoBt ? `<p class="nota" role="alert">${esc(avisoBt)}</p>` : ''}${botones(boton('emite', 'Emitir por Bluetooth'))}`;
   const casa = () => !urls ? '<p>Preparando el código…</p>' : urls.length
     ? `<div class="union">${dibujaQR(urls[0])}<ol class="reglas"><li>Conecta el móvil a la misma WiFi que la tablet.</li><li>Abre la cámara y apunta al código.</li><li>Elige tu nombre.</li></ol></div><p>O escribe en el navegador ${dir(urls)}</p>`
     : '<p class="nota">La tablet no está en ninguna WiFi. Conéctala o usa «La tablet crea la señal».</p>';
   const cuerpo = () => (via === 'bt' ? blue() : via === 'zona' ? propia() : casa()) +
     `<ul class="lista">${jugadores.map(p => `<li>${ficha(p)}<span>${esc(p.nombre)}</span><b>${conexion(p) ? '📱 Enlazado' : '—'}</b></li>`).join('')}</ul>`;
-  const pide1 = () => { if (via === 'bt') Nativo.bt(); else if (via === 'casa') Nativo.wifi(); else if (red) Nativo.zona(); };
+  const pide1 = () => { if (via === 'casa') Nativo.wifi(); else if (red) Nativo.zona(); };
   const chip = (v, t) => `<button class="chip ${via === v ? 'si' : ''}" data-v="via:${v}">${t}</button>`;
-  const mira = setInterval(() => { if (via === 'bt' && $('#union')) Nativo.bt(); }, 2000);
   await pide(`<h1>Cada uno con sus cartas</h1><div class="opciones">${chip('bt', 'Bluetooth')}${chip('zona', 'La tablet crea la señal')}${chip('casa', 'Usar la WiFi actual')}</div><div id="union"></div>` + botones(boton('ok', 'Volver'), boton('otra', 'Actualizar', 'suave')), {
     hoja: 'ancha',
     monta: () => { pintaMoviles = () => { const d = $('#union'); if (d) d.innerHTML = cuerpo(); }; pintaMoviles(); pide1(); },
     al: (v, b) => {
       if (v === 'ok') return v;
       if (v === 'crea') { avisoRed = 'Creando la señal…'; Nativo.zona(); }
-      if (v === 'otra') { urlBt = null; pide1(); }
-      if (v === 'ajbt') Nativo.ajustes('anclaje');
-      if (v === 'ajpar') Nativo.ajustes('bluetooth');
+      if (v === 'emite' || (v === 'otra' && via === 'bt')) { azul = null; avisoBt = 'Encendiendo…'; Nativo.bt(); } else if (v === 'otra') pide1();
       if (v.slice(0, 4) === 'via:') { via = v.slice(4); guarda('via', via); $$('.chip', b.parentNode).forEach(c => c.classList.toggle('si', c === b)); pide1(); }
       pintaMoviles(); return undefined;
     },
   });
-  clearInterval(mira); pintaMoviles = null; vista = antes;
+  pintaMoviles = null; vista = antes;
 }
 
 /* ---------- móvil ---------- */
