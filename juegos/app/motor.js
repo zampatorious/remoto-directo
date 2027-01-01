@@ -36,7 +36,7 @@ let resuelve = null;  // continuación de la pantalla actual
 let relojes = [];
 let vista = 'inicio';
 const cada = (fn, ms) => { const t = setInterval(fn, ms); relojes.push(t); return t; };
-const limpia = () => { relojes.forEach(clearInterval); relojes = []; resuelve = null; };
+const limpia = () => { relojes.forEach(clearInterval); relojes = []; resuelve = null; if (window.THREE) Tres.limpia(); };
 
 /* Muestra una pantalla y espera a que se toque algo con data-v.
    o.al(v, el): si devuelve undefined la pantalla sigue abierta. */
@@ -50,7 +50,7 @@ function pide(html, o) {
   pintaTira(o.turno);
   const nace = Date.now();
   return new Promise(ok => {
-    const fin = v => { if (resuelve === fin) { resuelve = null; ok(v); } };
+    const fin = v => { if (resuelve === fin) { resuelve = null; st.onclick = null; ok(v); } };
     resuelve = fin;
     st.onclick = e => {
       const b = e.target.closest('[data-v]');
@@ -312,6 +312,7 @@ async function prepara(j) {
     (sobran ? `<div class="ajuste"><b>¿Quién juega?</b> ${cuantos}<div>${jugadores.map(p => `<button class="chip ${mesa.indexOf(p.id) >= 0 ? 'si' : ''}" aria-pressed="${mesa.indexOf(p.id) >= 0}" data-v="q:${p.id}">${esc(p.nombre)}</button>`).join('')}</div></div>` : '') +
     (j.opciones || []).map(o => `<div class="ajuste"><b>${o.nombre}</b><div>${o.valores.map(v => `<button class="chip ${ops[o.id] === v[0] ? 'si' : ''}" aria-pressed="${ops[o.id] === v[0]}" data-v="o:${o.id}:${esc(v[0])}">${v[1]}</button>`).join('')}</div></div>`).join('') +
     (j.movil && hayMoviles() ? `<div class="ajuste"><b>Cartas en el móvil</b><div><button class="chip" data-v="moviles">📱 ${enlazados().length ? `Enlazados: ${enlazados().map(p => esc(p.nombre)).join(', ')}` : 'Enlazar móviles'}</button></div></div>` : '') +
+    (j.tres && window.THREE ? `<div class="ajuste"><b>Vista</b><div>${[[true, 'En 3D'], [false, 'Plana']].map(v => `<button class="chip ${Tres.quiere() === v[0] ? 'si' : ''}" data-v="vista:${v[0]}">${v[1]}</button>`).join('')}</div></div>` : '') +
     '<p class="error" role="alert"></p>' +
     botones(sal ? boton('sigue', 'Seguir la partida guardada', 'bien') : '', boton('ya', sal ? 'Empezar otra' : 'Empezar')), {
     al: (v, b) => {
@@ -319,6 +320,8 @@ async function prepara(j) {
       if (k[0] === 'o') {
         ops[k[1]] = k.slice(2).join(':');
         $$('.chip', b.parentNode).forEach(c => { c.classList.toggle('si', c === b); c.setAttribute('aria-pressed', c === b); });
+      } else if (k[0] === 'vista') {
+        guarda('vista3d', k[1] === 'true'); $$('.chip', b.parentNode).forEach(c => c.classList.toggle('si', c === b));
       } else if (k[0] === 'q') {
         if (mesa.indexOf(k[1]) >= 0) mesa = mesa.filter(x => x !== k[1]); else mesa.push(k[1]);
         while (mesa.length > j.max) mesa.shift();

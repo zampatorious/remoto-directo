@@ -39,25 +39,26 @@ const Magnate = (() => {
 })();
 
 JUEGOS.push({
-  id: 'magnate', grupo: 'mesa', nombre: 'Magnate', icono: '🏘️', min: 2, max: 6, guarda: true, movil: true, lema: 'Compra ciudades, construye y arruina a la familia.',
+  id: 'magnate', grupo: 'mesa', nombre: 'Magnate', icono: '🏘️', min: 2, max: 6, guarda: true, tres: true, movil: true, lema: 'Compra ciudades, construye y arruina a la familia.',
   reglas: ['Tirad los dados y avanzad. Si caes en una propiedad libre, puedes comprarla; si no la quieres, sale a subasta.', 'Si es de otro, pagas alquiler. Con todo el color se cobra el doble y se pueden construir casas, siempre por igual.', 'Al pasar por la Salida cobras 200. Con dobles repites; al tercer doble vas a la cárcel.', 'De la cárcel se sale con dobles, pagando 50 o con una carta. Al tercer intento se paga.', 'En tu turno puedes construir, hipotecar y hacer tratos.', 'Gana el último en pie, o el más rico al acabar el tiempo. Puntos: 3 para quien gane.'],
   opciones: [{ id: 'min', nombre: 'Duración', def: '60', valores: [['30', '30 min'], ['60', '1 hora'], ['120', '2 horas'], ['0', 'Hasta que quede uno']] }],
   async ronda({ ps, o, estado, guarda }) {
     const M = Magnate, T = M.T, e = estado || M.nueva(ps.length), DD = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'], eur = n => `<b>${n} €</b>`;
     let reloj = Date.now(), dados = null;
+    const icono = c => ({ suerte: '❔', buzon: '✉️', est: '🚉', ser: T[c].n === 'Aguas' ? '💧' : '💡', tasa: '💸', preso: '👮' }[T[c].t] || { 0: '➡️', 10: '🚔', 20: '🛋️' }[c] || ''), E = Tres.quiere() && Tres.magnate(ps, e, icono);
     const vivos = () => ps.map((_, i) => i).filter(i => !e.fuera[i]);
     const avisa = () => ps.forEach((p, i) => manda(p, { tit: `${e.din[i]} €`, sub: e.fuera[i] ? 'Estás en bancarrota.' : `${p.nombre}${e.llave[i] ? ` · ${e.llave[i]} carta${e.llave[i] > 1 ? 's' : ''} para salir de la cárcel` : ''}${M.de(e, i).length ? '' : ' · Aún no tienes propiedades'}`, cartas: M.de(e, i).map(c => M.ficha(c, e)) }));
     const tab = centro => {
       const xy = c => c <= 10 ? [11 - c, 11] : c <= 20 ? [1, 21 - c] : c <= 30 ? [c - 19, 1] : [11, c - 29];
       return `<div class="tablero magnate">${T.map((x, c) => {
         const [a, b] = xy(c), d = e.due[c], n = e.casas[c] || 0;
-        return `<button data-v="ver:${c}" style="grid-column:${a};grid-row:${b}" class="${e.hip[c] ? 'hip' : ''}">${x.t === 'calle' ? `<u style="background:${M.GR[x.g]}">${n === 5 ? '🏨' : '▪'.repeat(n)}</u>` : ''}<span>${{ suerte: '❔', buzon: '✉️', est: '🚉', ser: x.n === 'Aguas' ? '💧' : '💡', tasa: '💸', preso: '👮' }[x.t] || ({ 0: '➡️', 10: '🚔', 20: '🛋️' }[c] || '')}</span><em>${x.n}</em>${d !== undefined ? `<s style="background:${ps[d].color}"></s>` : ''}<span class="f">${vivos().filter(i => e.pos[i] === c).map(i => ficha(ps[i])).join('')}</span></button>`;
+        return `<button data-v="ver:${c}" style="grid-column:${a};grid-row:${b}" class="${e.hip[c] ? 'hip' : ''}">${x.t === 'calle' ? `<u style="background:${M.GR[x.g]}">${n === 5 ? '🏨' : '▪'.repeat(n)}</u>` : ''}<span>${icono(c)}</span><em>${x.n}</em>${d !== undefined ? `<s style="background:${ps[d].color}"></s>` : ''}<span class="f">${vivos().filter(i => e.pos[i] === c).map(i => ficha(ps[i])).join('')}</span></button>`;
       }).join('')}<div class="centro">${dados ? `<span class="dado">${DD[dados[0] - 1]}${DD[dados[1] - 1]}</span>` : '<h2>Magnate</h2>'}${centro || ''}</div></div>`;
     };
     const saldos = () => `<ul class="lista saldos">${ps.map((p, i) => `<li class="${i === e.t ? 'lider' : ''}">${ficha(p)}<span>${esc(p.nombre)}</span><b>${e.fuera[i] ? 'Fuera' : e.din[i] + ' €'}</b></li>`).join('')}</ul>`;
     /* Tablero a un lado y decisión al otro. Tocar una casilla enseña su carta. */
-    const pan = (i, txt, bots) => { avisa(); return pide(`<div class="lado"><div class="tb">${tab()}</div><div class="panel"><h2>${nom(ps[i])}</h2><div>${txt}</div>${botones(...bots.map(b => boton(b[0], b[1], b[2])))}${saldos()}</div></div>`, {
-      hoja: 'ancha', turno: ps[i], al: v => {
+    const pan = async (i, txt, bots) => { avisa(); if (E) await E.sincroniza(); return pide(`<div class="lado"><div class="tb">${E ? '' : tab()}</div><div class="panel"><h2>${nom(ps[i])}</h2><div>${txt}</div>${botones(...bots.map(b => boton(b[0], b[1], b[2])))}${saldos()}</div></div>`, {
+      hoja: 'ancha', turno: ps[i], monta: () => { if (E) E.pon($('.tb')); }, al: v => {
         if (v.slice(0, 4) !== 'ver:') return v;
         const c = +v.slice(4); if (M.comprable(c)) modal(`${cartaProp(M.ficha(c, e.due[c] === undefined ? null : e))}<p>${e.due[c] === undefined ? `Libre. Cuesta ${eur(T[c].p)}` : `Es de ${nom(ps[e.due[c]])}`}</p>`, [['ok', 'Cerrar']]); return undefined;
       },
@@ -164,7 +165,7 @@ JUEGOS.push({
         else if (v === 'acaba') { if (await modal('<h2>¿Terminar la partida?</h2><p>Gana quien tenga más, sumando dinero, propiedades y casas.</p>', [['no', 'Seguir jugando'], ['si', 'Terminar y contar', 'suave']]) === 'si') return v; } else return v;
       }
     }
-    const tira = () => { dados = [1 + azar(6), 1 + azar(6)]; pita(420, .1); return dados[0] === dados[1]; };
+    const tira = async () => { dados = [1 + azar(6), 1 + azar(6)]; if (E) await E.tira(dados); else pita(420, .1); return dados[0] === dados[1]; };
     const limite = +o.min * 60000;
     while (vivos().length > 1) {
       const hoy = Date.now(); e.ms += Math.max(0, hoy - reloj); reloj = hoy; guarda(e);
@@ -176,7 +177,7 @@ JUEGOS.push({
           const v = await menu(i, `<h1>En la cárcel</h1><p>Intento ${e.preso[i]} de 3.</p>`, [['dobles', 'Tirar a ver si salen dobles'], ['pagar', 'Pagar 50 €']].concat(e.llave[i] ? [['llave', 'Usar la carta']] : []));
           if (v === 'acaba') { fin = true; break; }
           if (v === 'pagar') { e.din[i] -= 50; e.preso[i] = 0; } if (v === 'llave') { e.llave[i]--; e.preso[i] = 0; }
-          d = tira();
+          d = await tira();
           if (v === 'dobles') {
             if (!d && e.preso[i] < 3) { e.preso[i]++; await sigue(i, '<h1>No hay dobles</h1><p>Te quedas en la cárcel.</p>'); break; }
             if (!d) { await sigue(i, `<p>Tercer intento sin dobles: pagas ${eur(50)} y sales.</p>`); if (!await paga(i, 50, null)) break; }
@@ -184,7 +185,7 @@ JUEGOS.push({
           }
         } else {
           if (await menu(i, doble > 1 ? '<h1>¡Dobles! Repites</h1>' : '<h1>Te toca</h1>', [['tirar', 'Tirar los dados']]) === 'acaba') { fin = true; break; }
-          d = tira(); if (d && doble === 3) { encierra(i); sonMal(); await sigue(i, '<h1>Tercer doble: ¡a la cárcel!</h1>'); break; }
+          d = await tira(); if (d && doble === 3) { encierra(i); sonMal(); await sigue(i, '<h1>Tercer doble: ¡a la cárcel!</h1>'); break; }
         }
         const pasaS = e.pos[i] + dados[0] + dados[1] >= 40; lleva(i, (e.pos[i] + dados[0] + dados[1]) % 40); if (pasaS) sonBien();
         await cae(i);

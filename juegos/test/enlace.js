@@ -14,20 +14,21 @@ const raiz = path.join(__dirname, '..'), app = path.join(raiz, 'app'), src = pat
   while (!puerto) await duerme(50);
   const url = `http://127.0.0.1:${puerto}/#clave123`;
   host = vigila(await b.newPage({ viewport: { width: 1280, height: 800 } }));
-  await host.exposeFunction('aJava', (i, m) => java.stdin.write(i + '\t' + m + '\n')); await host.exposeFunction('daRed', t => ev(t === 'zona' ? { t, ssid: 'AndroidShare_12;34', clave: 'abcd1234efgh', l: [url] } : { t, l: [url] }));
+  await host.exposeFunction('aJava', (i, m) => java.stdin.write(i + '\t' + m + '\n')); await host.exposeFunction('daRed', t => ev(t === 'zona' ? { t, ssid: 'AndroidShare_12;34', clave: 'abcd1234efgh', l: [url] } : { t, l: [url], nombre: 'Tablet de casa' }));
   await host.addInitScript(() => {
-    window.Nativo = { envia: (i, m) => { aJava(i, m); }, wifi: () => { daRed('wifi'); }, zona: () => { daRed('zona'); } };
+    window.Nativo = { ajustes: () => {}, bt: () => { daRed('bt'); }, envia: (i, m) => { aJava(i, m); }, wifi: () => { daRed('wifi'); }, zona: () => { daRed('zona'); } };
     if (!localStorage.jf_jugadores) localStorage.jf_jugadores = JSON.stringify([['Ana', '#d6452b'], ['Luis', '#1f6fb8'], ['Nora', '#2e8b3d']].map(([nombre, color], i) => ({ id: 'p' + i, nombre, color })));
   });
   await host.goto('file://' + path.join(app, 'index.html'));
   const foto = (p, n) => cap ? p.screenshot({ path: path.join(cap, n + '.png') }) : null;
   const toca = async (p, s) => { await p.waitForTimeout(320); await p.locator(s).first().click({ timeout: 5000 }); };
-  await toca(host, '[data-v=moviles]'); await toca(host, '[data-v=crea]'); await host.waitForSelector('.pasos .qr');
+  await toca(host, '[data-v=moviles]'); await host.waitForSelector('.pasos .qr'); await foto(host, 'm0_bt'); await toca(host, '[data-v="via:zona"]'); await toca(host, '[data-v=crea]'); await host.waitForSelector('.pasos .qr');
   assert.equal(await host.evaluate(() => qrWifi(red)), 'WIFI:T:WPA;S:AndroidShare_12\\;34;P:abcd1234efgh;;');
   const movil = async n => { const c = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }), p = vigila(await c.newPage()); await p.goto(url); await p.waitForSelector('.jug'); await toca(p, `.jug:has-text("${n}")`); await p.waitForSelector('h1:has-text("Enlazado")'); return p; };
   let ana = await movil('Ana'), luis = await movil('Luis'); await host.waitForFunction(() => enlazados().length === 2); await foto(host, 'm1_enlazar');
   // Sin la clave no se entra, y solo se sirven los ficheros del mando.
   const est = (r, o) => fetch(`http://127.0.0.1:${puerto}${r}`, o).then(x => x.status);
+  assert.equal(await est('/baraja.webp'), 200);
   assert.deepEqual([await est('/ev?k=mala&c=x'), await est('/di?c=x', { method: 'POST', body: '{}' }), await est('/data.js'), await est('/../AndroidManifest.xml'), await est('/di?k=clave123&c=nadie', { method: 'POST', body: '{}' })], [403, 403, 404, 404, 410]);
 
   await toca(host, '[data-v=ok]'); await toca(host, '[data-v="j:brisca"]'); await toca(host, '[data-v=ya]');

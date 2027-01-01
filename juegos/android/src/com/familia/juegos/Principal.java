@@ -2,9 +2,11 @@ package com.familia.juegos;
 
 import android.Manifest;
 import android.app.Activity;
+import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Bundle;
+import android.provider.Settings;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebSettings;
@@ -63,6 +65,8 @@ public class Principal extends Activity implements Movil.Oyente, Zona.Aviso {
     /** Lo que puede llamar la página. */
     private final class Puente {
         @JavascriptInterface public void wifi() { runOnUiThread(Principal.this::abreWifi); }
+        @JavascriptInterface public void bt() { runOnUiThread(Principal.this::abreBt); }
+        @JavascriptInterface public void ajustes(String cual) { runOnUiThread(() -> abreAjustes(cual)); }
         @JavascriptInterface public void zona() { runOnUiThread(Principal.this::pideZona); }
         @JavascriptInterface public void envia(String id, String m) {
             runOnUiThread(() -> {
@@ -94,6 +98,22 @@ public class Principal extends Activity implements Movil.Oyente, Zona.Aviso {
     private void abreWifi() {
         try { arranca(); } catch (IOException e) { evento("t", "wifi", "l", new JSONArray()); return; }
         evento("t", "wifi", "l", enlaces(Servidor.direcciones()));
+    }
+
+    /** Enlace por la red que la tablet comparte por Bluetooth. Android no deja encenderla desde una app. */
+    private void abreBt() {
+        try { arranca(); } catch (IOException e) { return; }
+        String nombre = null;
+        if (Build.VERSION.SDK_INT >= 25) nombre = Settings.Global.getString(getContentResolver(), Settings.Global.DEVICE_NAME);
+        evento("t", "bt", "nombre", nombre == null ? "" : nombre, "l", enlaces(Servidor.bluetooth()));
+    }
+
+    /** Cada fabricante guarda la pantalla de compartir en un sitio: se prueba hasta que una abra. */
+    private void abreAjustes(String cual) {
+        Intent[] l = "bluetooth".equals(cual) ? new Intent[]{new Intent(Settings.ACTION_BLUETOOTH_SETTINGS), new Intent(Settings.ACTION_SETTINGS)}
+                : new Intent[]{new Intent("android.settings.TETHER_SETTINGS"), new Intent().setClassName("com.android.settings", "com.android.settings.TetherSettings"),
+                    new Intent(Settings.ACTION_WIRELESS_SETTINGS), new Intent(Settings.ACTION_SETTINGS)};
+        for (Intent i : l) try { startActivity(i); return; } catch (RuntimeException noEsta) { /* la siguiente */ }
     }
 
     /* ---------- señal propia ---------- */

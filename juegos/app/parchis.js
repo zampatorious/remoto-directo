@@ -64,22 +64,22 @@ const Parchis = (() => {
     }));
     return `<svg class="tablero parchis" viewBox="0 0 19 19">${s}</svg>`;
   }
-  return { nueva, movs, mueve, gana, dibuja, abs, ocup, XY, META, NOM };
+  return { nueva, movs, mueve, gana, dibuja, sitio, abs, ocup, XY, META, NOM };
 })();
 
 JUEGOS.push({
-  id: 'parchis', grupo: 'mesa', nombre: 'Parchís', icono: '🎲', min: 2, max: 4, guarda: true, lema: 'Con barreras, premios de 20 y mucho pique.',
+  id: 'parchis', grupo: 'mesa', nombre: 'Parchís', icono: '🎲', min: 2, max: 4, guarda: true, tres: true, lema: 'Con barreras, premios de 20 y mucho pique.',
   reglas: ['Con un 5 se saca ficha de casa, y es obligatorio si se puede.', 'Comer una ficha rival da 20 casillas más. Llegar a la meta da 10.', 'Dos fichas juntas hacen barrera y nadie pasa. En las casillas con círculo no se come.', 'Con un 6 repites, y vale 7 si no tienes fichas en casa. Con un 6 hay que abrir tu barrera.', 'Al tercer 6 seguido, la última ficha movida vuelve a casa, salvo que esté en el pasillo.', 'A la meta se llega con el número justo. Puntos: 3 para quien gane.'],
   opciones: [{ id: 'nf', nombre: 'Fichas', def: '4', valores: [['4', '4 cada uno'], ['2', '2, partida rápida']] }],
   async ronda({ ps, o, estado, guarda }) {
-    const e = estado || Parchis.nueva(ps.length, +o.nf), D = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
-    const pan = (txt, bot, toca, d) => { const p = ps[e.t]; return pide(`<div class="lado"><div class="tb">${Parchis.dibuja(e, ps, toca)}</div><div class="panel"><h2>${nom(p)}</h2><p>Fichas ${Parchis.NOM[e.col[e.t]]}</p>${d ? `<span class="dado">${D[d - 1]}</span>` : ''}<p>${txt}</p>${bot ? botones(boton('ok', bot)) : ''}</div></div>`, { hoja: 'ancha', turno: p }); };
+    const e = estado || Parchis.nueva(ps.length, +o.nf), E = Tres.quiere() && Tres.parchis(e, ps), D = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
+    const pan = (txt, bot, toca, d) => { const p = ps[e.t]; return pide(`<div class="lado"><div class="tb">${E ? '' : Parchis.dibuja(e, ps, toca)}</div><div class="panel"><h2>${nom(p)}</h2><p>Fichas ${Parchis.NOM[e.col[e.t]]}</p>${d ? `<span class="dado">${D[d - 1]}</span>` : ''}<p>${txt}</p>${bot ? botones(boton('ok', bot)) : ''}</div></div>`, { hoja: 'ancha', turno: p, monta: () => { if (E) { E.pon($('.tb')); E.marca(toca ? toca[0] : 0, toca && toca[1]); } } }); };
     for (;;) {
       guarda(e); const i = e.t;
       await pan(e.seis ? 'Has sacado un 6: repites.' : 'Te toca tirar.', 'Tirar el dado');
-      const d = 1 + azar(6); pita(330 + d * 40, .12); e.seis = d === 6 ? e.seis + 1 : 0;
+      const d = 1 + azar(6); if (E) await E.tira(d); else pita(330 + d * 40, .12); e.seis = d === 6 ? e.seis + 1 : 0;
       if (e.seis === 3) {
-        const u = e.ult, vuelve = u && u[0] === i && e.f[i][u[1]] >= 0 && e.f[i][u[1]] <= 63; if (vuelve) e.f[i][u[1]] = -1;
+        const u = e.ult, vuelve = u && u[0] === i && e.f[i][u[1]] >= 0 && e.f[i][u[1]] <= 63; if (vuelve) { e.f[i][u[1]] = -1; if (E) await E.ajusta(e); }
         sonMal(); await pan(`Tercer 6 seguido. ${vuelve ? 'La última ficha que moviste vuelve a casa.' : 'Pierdes el turno.'}`, 'Siguiente', null, d);
       } else {
         let n = d === 6 && e.f[i].every(r => r >= 0) ? 7 : d, premio = false;
@@ -87,7 +87,7 @@ JUEGOS.push({
           const l = Parchis.movs(e, i, n, premio);
           if (!l.length) { await pan(premio ? `Nadie puede aprovechar las ${n} del premio.` : `Sale un ${d}. No puedes mover.`, 'Seguir', null, d); break; }
           const sale = e.f[i][l[0]] === -1, v = await pan(sale ? 'Sale un 5: toca la ficha que sale de casa.' : premio ? `Premio: cuenta ${n} con una ficha.` : `Cuenta ${n}. Toca la ficha que quieras mover.`, '', [i, l], d);
-          const r = Parchis.mueve(e, i, +v.slice(2), n); pita(300, .08);
+          const k = +v.slice(2), r0 = e.f[i][k], r = Parchis.mueve(e, i, k, n); if (E) await E.mueve(e, i, k, r0); else pita(300, .08);
           if (Parchis.gana(e) >= 0) { suma(ps[i], 3); sonBien(); return `<h1>¡Gana ${esc(ps[i].nombre)}!</h1>${Parchis.dibuja(e, ps)}`; }
           if (!r.premio) break;
           sonBien(); n = r.premio; premio = true;

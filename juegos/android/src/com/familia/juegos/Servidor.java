@@ -30,7 +30,7 @@ import java.util.concurrent.TimeUnit;
 final class Servidor {
     interface Recursos { InputStream abre(String nombre) throws IOException; }
 
-    private static final List<String> FICHEROS = Arrays.asList("movil.html", "movil.js", "motor.js", "enlace.js", "style.css",
+    private static final List<String> FICHEROS = Arrays.asList("movil.html", "movil.js", "motor.js", "enlace.js", "style.css", "baraja.webp",
             "fonts/lilita-one-latin-400-normal.woff2", "fonts/nunito-latin-wght-normal.woff2", "fonts/simbolos.woff2");
     private static final int MAX_MOVILES = 24;
 
@@ -53,12 +53,24 @@ final class Servidor {
 
     int puerto() { return puerta.getLocalPort(); }
 
+    private static boolean esBluetooth(NetworkInterface n) { return n.getName().startsWith("bt-") || n.getName().startsWith("bnep"); }
+
+    /** Direcciones de la red que la tablet comparte por Bluetooth. */
+    static List<String> bluetooth() {
+        List<String> l = new ArrayList<>();
+        try {
+            for (NetworkInterface n : Collections.list(NetworkInterface.getNetworkInterfaces())) if (n.isUp() && esBluetooth(n))
+                for (InetAddress a : Collections.list(n.getInetAddresses())) if (a instanceof Inet4Address) l.add(a.getHostAddress());
+        } catch (IOException e) { /* sin red */ }
+        return l;
+    }
+
     /** Direcciones de la red local; primero la WiFi y la zona WiFi propia. */
     static List<String> direcciones() {
         List<String> buenas = new ArrayList<>(), otras = new ArrayList<>();
         try {
             for (NetworkInterface n : Collections.list(NetworkInterface.getNetworkInterfaces())) {
-                if (!n.isUp() || n.isLoopback()) continue;
+                if (!n.isUp() || n.isLoopback() || esBluetooth(n)) continue;
                 for (InetAddress a : Collections.list(n.getInetAddresses())) {
                     if (!(a instanceof Inet4Address) || !a.isSiteLocalAddress()) continue;
                     String i = n.getName();
@@ -111,7 +123,7 @@ final class Servidor {
             if (!peticion[0].equals("GET") || !FICHEROS.contains(f)) { responde(out, "404 Not Found", "text/plain", new byte[0]); return; }
             ByteArrayOutputStream todo = new ByteArrayOutputStream();
             try (InputStream r = recursos.abre(f)) { byte[] b = new byte[8192]; for (int n; (n = r.read(b)) > 0; ) todo.write(b, 0, n); }
-            responde(out, "200 OK", f.endsWith(".html") ? "text/html; charset=utf-8" : f.endsWith(".js") ? "text/javascript; charset=utf-8" : f.endsWith(".css") ? "text/css; charset=utf-8" : "font/woff2", todo.toByteArray());
+            responde(out, "200 OK", f.endsWith(".html") ? "text/html; charset=utf-8" : f.endsWith(".js") ? "text/javascript; charset=utf-8" : f.endsWith(".css") ? "text/css; charset=utf-8" : f.endsWith(".webp") ? "image/webp" : "font/woff2", todo.toByteArray());
         } catch (Exception corte) { /* el móvil se ha ido o la petición no es válida */ }
     }
 
@@ -132,7 +144,7 @@ final class Servidor {
     }
 
     private static void responde(OutputStream out, String estado, String tipo, byte[] cuerpo) throws IOException {
-        out.write(("HTTP/1.1 " + estado + "\r\nContent-Type: " + tipo + "\r\nContent-Length: " + cuerpo.length + "\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.UTF_8));
+        out.write(("HTTP/1.1 " + estado + "\r\nContent-Type: " + tipo + "\r\nContent-Length: " + cuerpo.length + "\r\nCache-Control: " + (tipo.startsWith("image/") ? "private, max-age=86400" : "no-store") + "\r\nX-Content-Type-Options: nosniff\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.UTF_8));
         out.write(cuerpo); out.flush();
     }
 

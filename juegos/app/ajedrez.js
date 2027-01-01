@@ -71,11 +71,11 @@ const Ajedrez = (() => {
 })();
 
 JUEGOS.push({
-  id: 'ajedrez', grupo: 'mesa', nombre: 'Ajedrez', icono: '♞', min: 2, max: 2, guarda: true, lema: 'Un duelo de toda la vida, con todas las reglas.',
+  id: 'ajedrez', grupo: 'mesa', nombre: 'Ajedrez', icono: '♞', min: 2, max: 2, guarda: true, tres: true, lema: 'Un duelo de toda la vida, con todas las reglas.',
   reglas: ['Toca una pieza y se marcan las casillas a las que puede ir.', 'Están incluidos el enroque, la captura al paso y la coronación.', 'La tablet avisa del jaque, el mate y las tablas.', 'En cada ronda se cambian los colores.', 'Puntos: 3 por ganar y 1 para cada uno si hay tablas.'],
   opciones: [{ id: 'gira', nombre: 'Tablero', def: 'no', valores: [['no', 'Fijo, uno a cada lado'], ['si', 'Gira en cada turno']] }],
   async ronda({ ps, o, estado, guarda }) {
-    let e = estado || Ajedrez.inicio(); const G = { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' }, NP = { k: 'rey', q: 'dama', r: 'torre', b: 'alfil', n: 'caballo', p: 'peón' };
+    let e = estado || Ajedrez.inicio(); const E = Tres.quiere() && Tres.ajedrez(), G = { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' }, NP = { k: 'rey', q: 'dama', r: 'torre', b: 'alfil', n: 'caballo', p: 'peón' };
     const quien = t => ps[t === 'w' ? 0 : 1];
     const pieza = p => p ? `<i class="${Ajedrez.bando(p)}">${G[p.toLowerCase()]}</i>` : '';
     const tab = (sel, dest) => {
@@ -94,14 +94,15 @@ JUEGOS.push({
         ps.forEach(x => suma(x, 1)); return `<h1>Tablas</h1><p>Por ${fin}.</p>${tab(-1, [])}`;
       }
       const ls = Ajedrez.legales(e), movibles = ls.map(m => m.d); let sel = -1;
-      const v = await pide(`<div class="lado"><div class="tb">${tab(-1, [])}</div><div class="panel"><h2>${nom(p)}</h2><p>Mueven ${e.t === 'w' ? 'blancas' : 'negras'}.${Ajedrez.jaque(e.b, e.t) ? ' <b class="error">¡Jaque!</b>' : ''}</p><div class="comidas">${comidas('w')}</div><div class="comidas">${comidas('b')}</div>${botones(boton('tablas', 'Tablas', 'suave'), boton('rinde', 'Rendirse', 'suave'))}</div></div>`, {
+      const v = await pide(`<div class="lado"><div class="tb">${E ? '' : tab(-1, [])}</div><div class="panel"><h2>${nom(p)}</h2><p>Mueven ${e.t === 'w' ? 'blancas' : 'negras'}.${Ajedrez.jaque(e.b, e.t) ? ' <b class="error">¡Jaque!</b>' : ''}</p><div class="comidas">${comidas('w')}</div><div class="comidas">${comidas('b')}</div>${botones(boton('tablas', 'Tablas', 'suave'), boton('rinde', 'Rendirse', 'suave'))}</div></div>`, {
         hoja: 'ancha', turno: p,
+        monta: () => { if (E) { E.pon($('.tb')); E.sincroniza(e); E.marca(e, -1, []); E.gira(o.gira === 'si' && e.t === 'b' ? Math.PI : 0); } },
         al: v => {
           if (v.slice(0, 2) !== 'c:') return v;
           const c = +v.slice(2), m = ls.filter(x => x.d === sel && x.a === c);
           if (m.length) return 'm:' + c;
           sel = movibles.indexOf(c) >= 0 && c !== sel ? c : -1;
-          $('.tb').innerHTML = tab(sel, ls.filter(x => x.d === sel).map(x => x.a)); return undefined;
+          const ds = ls.filter(x => x.d === sel).map(x => x.a); if (E) E.marca(e, sel, ds); else $('.tb').innerHTML = tab(sel, ds); return undefined;
         },
       });
       const otro = quien(e.t === 'w' ? 'b' : 'w');
@@ -109,7 +110,7 @@ JUEGOS.push({
       if (v === 'tablas') { if (await modal(`<h2>${esc(otro.nombre)}, ¿aceptas tablas?</h2>`, [['no', 'No'], ['si', 'Aceptar tablas', 'suave']]) !== 'si') continue; ps.forEach(x => suma(x, 1)); return '<h1>Tablas</h1><p>De común acuerdo.</p>'; }
       const ms = ls.filter(x => x.d === sel && x.a === +v.slice(2)); let m = ms[0];
       if (ms.length > 1) { const k = await modal('<h2>El peón corona. ¿En qué se convierte?</h2>', [['q', 'Dama'], ['r', 'Torre'], ['b', 'Alfil'], ['n', 'Caballo']]); if (!k) continue; m = ms.find(x => x.pro === k); }
-      e = Ajedrez.juega(e, m); pita(300, .08);
+      const w = e.t === 'w'; e = Ajedrez.juega(e, m); if (E) await E.mueve(m, e, w); pita(300, .08);
     }
   },
 });

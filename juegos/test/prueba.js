@@ -9,6 +9,7 @@ const url = 'file://' + path.join(__dirname, '../app/index.html');
     await p.addInitScript(n => { // tiempo x120
       const V = 120, D = Date.now.bind(Date), t0 = D(), si = setInterval, st = setTimeout;
       Date.now = () => t0 + (D() - t0) * V; window.setInterval = (f, m) => si(f, m / V); window.setTimeout = (f, m) => st(f, m / V);
+      localStorage.jf_vista3d = 'false'; // el 3D tiene su propia prueba
       if (!localStorage.jf_jugadores) localStorage.jf_jugadores = JSON.stringify(Array.from({ length: n }, (_, i) => ({ id: 'p' + i, nombre: ['Ana', 'Luis', 'Carmen', 'Hugo', 'Nora', 'Abuelo Paco', 'Inés', 'Teo', 'Marta', 'Leo', 'Sara', 'Iván'][i], color: ['#d6452b', '#1f6fb8', '#e0a100', '#7a3fa0', '#2e8b3d', '#d4488e', '#0f8f94', '#8a5a2b', '#4a4fc4', '#6f7d12', '#b02a4c', '#4d5a63'][i] })));
     }, n);
     await p.goto(url); return p;
@@ -40,7 +41,7 @@ const url = 'file://' + path.join(__dirname, '../app/index.html');
           h.querySelectorAll('.txt').forEach((x, i) => { x.value = ['mar', 'sol', 'luz', 'pez', 'flor', 'tren', 'nube'][(pasos * 3 + i * 5) % 7]; });
           const cv = h.querySelector('canvas');
           if (cv) { const q = cv.getBoundingClientRect(), ev = (t, k) => cv.dispatchEvent(new PointerEvent(t, { pointerId: 1, clientX: q.left + q.width * ((pasos * .13 + k) % 1), clientY: q.top + q.height * ((pasos * .29 + k * .7) % 1) })); ev('pointerdown', .1); ev('pointermove', .3); ev('pointermove', .5); ev('pointerup', .5); }
-          let bs = [...h.querySelectorAll('[data-v]:not(:disabled)')].filter(x => x.dataset.v !== 'borra' && x.dataset.v !== 'vacia' && !/^ver:/.test(x.dataset.v));
+          let bs = [...h.querySelectorAll('[data-v]:not(:disabled)')].filter(x => x.dataset.v !== 'borra' && x.dataset.v !== 'vacia' && !/^(ver|vista):/.test(x.dataset.v));
           const pone = bs.filter(x => x.classList.contains('dest')); if (pone.length) bs = pone;
           const ok = bs.find(x => x.dataset.v === 'ok'); const t = ok && Math.random() < .8 ? ok : bs[Math.floor(Math.random() * bs.length)];
           t && t.dispatchEvent(new MouseEvent('click', { bubbles: true })); return an ? 'ancho' : und ? 'undef:' + h.textContent.slice(0, 200) : '';

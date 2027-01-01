@@ -25,13 +25,13 @@ const Brisca = (() => {
 
 JUEGOS.push({
   id: 'brisca', grupo: 'cartas', nombre: 'La Brisca', icono: '🎴', min: 2, max: 4, guarda: true, movil: true, lema: 'Baraja española. Cada uno con sus cartas en el móvil.',
-  reglas: ['Cada uno tiene tres cartas. La que queda boca arriba marca el triunfo.', 'Por turnos, echad una carta. No hace falta seguir el palo.', 'Gana la baza la carta más alta del palo de salida, o el triunfo más alto. Orden: as, tres, rey, caballo, sota, 7, 6, 5, 4, 2.', 'Valen: as 11, tres 10, rey 4, caballo 3, sota 2. Gana quien más sume de 120.', 'Quien gana la baza roba primero y sale.', 'Puntos: 2 para quien gane y 1 si empata.'],
+  reglas: ['Cada uno tiene tres cartas. La que queda boca arriba marca el triunfo.', 'Por turnos, echad una carta. No hace falta seguir el palo.', 'Gana la baza la carta más alta del palo de salida, o el triunfo más alto. Orden: as, tres, rey, caballo, sota, 7, 6, 5, 4, 2.', 'Valen: as 11, tres 10, rey 4, caballo 3, sota 2. Gana quien más sume de 120.', 'Quien gana la baza roba primero y sale.', 'Puntos: 2 para quien gane y 1 si empata.', 'Dibujos de la baraja: Basquetteur, en Wikimedia Commons, con licencia CC BY-SA 3.0.'],
   opciones: [{ id: 'eq', nombre: 'Con 4 jugadores', def: 'si', valores: [['si', 'Por parejas'], ['no', 'Cada uno por su cuenta']] }, { id: 'cam', nombre: 'Cambiar el triunfo con el 7 o el 2', def: 'si', valores: [['si', 'Sí, tras ganar una baza'], ['no', 'No']] }],
   async ronda({ ps, o, estado, guarda }) {
     const e = estado || Brisca.reparte(ps.length), n = ps.length, par = n === 4 && o.eq === 'si';
     const eqDe = i => par ? i % 2 : i, nEq = par ? 2 : n, equipo = k => ps.filter((_, i) => eqDe(i) === k);
     const baza = () => e.baza.map(b => ({ c: b.c, q: ps[b.i].nombre }));
-    const mesa = () => `<h2>La Brisca</h2><div class="tapete"><figure>${cartaES(e.tri, undefined, e.m.length ? '' : 'gastada')}<figcaption>${e.m.length ? `Triunfo · quedan ${e.m.length}` : `Triunfo: ${PALOS[e.palo]}`}</figcaption></figure>${baza().map(b => `<figure>${cartaES(b.c)}<figcaption>${esc(b.q)}</figcaption></figure>`).join('')}</div>`;
+    const mesa = () => `<h2>La Brisca</h2><div class="tapete">${e.m.length > 1 ? `<figure><span class="naipe mazo" style="--x:1;--y:4;--g:${Math.ceil(e.m.length / 5)}px" role="img" aria-label="Mazo"></span><figcaption>Mazo</figcaption></figure>` : ''}<figure>${cartaES(e.tri, undefined, e.m.length ? '' : 'gastada')}<figcaption>${e.m.length ? `Triunfo · quedan ${e.m.length}` : `Triunfo: ${PALOS[e.palo]}`}</figcaption></figure>${baza().map(b => `<figure>${cartaES(b.c)}<figcaption>${esc(b.q)}</figcaption></figure>`).join('')}</div>`;
     const vista = (i, txt, toca) => ({ tit: ps[i].nombre, sub: `${txt} Triunfo: ${PALOS[e.palo]}.`, mesa: [{ c: e.tri, q: 'Triunfo' }].concat(baza()), cartas: e.manos[i].map((c, k) => toca ? { p: c.p, n: c.n, v: 'c:' + k } : { p: c.p, n: c.n }) });
     const avisa = () => ps.forEach((p, i) => manda(p, vista(i, i === e.t ? 'Te toca.' : `Juega ${ps[e.t].nombre}.`)));
     while (e.manos.some(m => m.length)) {

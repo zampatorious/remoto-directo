@@ -9,6 +9,7 @@ let oyente = null;       // turno que espera respuesta de un móvil
 let numVista = 0;
 let pintaMoviles = null; // repinta la pantalla de enlace si está abierta
 let red = null, avisoRed = ''; // señal propia: {ssid, clave, l}
+let urlBt = null, tablet = ''; // dirección por Bluetooth y nombre con el que se ve la tablet
 let urls = null;         // direcciones de la tablet; null hasta que contesta
 
 const conexion = p => Object.keys(moviles).find(c => moviles[c] === p.id);
@@ -53,6 +54,7 @@ window.enlaceEvento = txt => {
   if (e.t === 'sale') delete moviles[e.id];
   if (e.t === 'msg') return delMovil(String(e.id), m);
   if (e.t === 'wifi') urls = e.l;
+  if (e.t === 'bt') { if (urlBt && e.l.join() === urlBt.join()) return; urlBt = e.l; tablet = e.nombre || ''; }
   if (e.t === 'zona') { red = e; avisoRed = ''; }
   if (e.t === 'sinzona') { red = null; avisoRed = e.m; }
   if (e.t === 'aviso') avisoRed = e.m;
@@ -61,19 +63,12 @@ window.enlaceEvento = txt => {
 
 /* ---------- cartas: la misma pintura sirve en el móvil y en la tablet ---------- */
 const PALOS = ['oros', 'copas', 'espadas', 'bastos'], FIG = { 1: 'As', 10: 'Sota', 11: 'Caballo', 12: 'Rey' };
-const DIB = [
-  '<circle cx="20" cy="20" r="16" fill="#e9ab17" stroke="#8a5f00" stroke-width="2"/><circle cx="20" cy="20" r="10" fill="none" stroke="#8a5f00" stroke-width="2"/><path d="M20 13l2 5h5l-4 3 2 6-5-4-5 4 2-6-4-3h5z" fill="#8a5f00"/>',
-  '<path d="M8 5h24c0 12-4 18-9 19v6h6v5H11v-5h6v-6C12 23 8 17 8 5z" fill="#d6452b" stroke="#7c1d0d" stroke-width="2"/><path d="M11 11h18" stroke="#f4b92f" stroke-width="3"/>',
-  '<path d="M20 2l4 6v17h-8V8z" fill="#9ec3dd" stroke="#1f4f74" stroke-width="2"/><path d="M10 25h20v4H10z" fill="#e9ab17" stroke="#1f4f74" stroke-width="1.5"/><path d="M18 29h4v9h-4z" fill="#1f4f74"/>',
-  '<path d="M14 38L12 14C11 6 15 2 20 2s9 4 8 12l-2 24z" fill="#4b9a45" stroke="#1f5320" stroke-width="2"/><path d="M15 12l5 3M26 18l-5 3M15 25l5 3" stroke="#1f5320" stroke-width="3"/>',
-];
-const COLP = ['#8a5f00', '#a82812', '#1f4f74', '#1f5320'];
 const nomCarta = c => `${FIG[c.n] || c.n} de ${PALOS[c.p]}`;
-/* Carta española {p: palo, n: número}. Con v se puede tocar. */
+/* Carta española {p: palo, n: número}, recortada de baraja.webp (12 columnas, 5 filas). Con v se puede tocar. */
 function cartaES(c, v, extra) {
   const p = +c.p, n = +c.n, et = v === undefined ? 'span' : 'button';
   if (!PALOS[p]) return '';
-  return `<${et} class="naipe ${extra || ''}" style="color:${COLP[p]}" ${v === undefined ? '' : `data-v="${esc(v)}"`} aria-label="${nomCarta({ p, n })}"><b>${n}</b><svg viewBox="0 0 40 40" aria-hidden="true">${DIB[p]}</svg><em>${FIG[n] || '&nbsp;'}</em></${et}>`;
+  return `<${et} class="naipe ${extra || ''}" style="--x:${n - 1};--y:${p}" ${v === undefined ? 'role="img"' : `data-v="${esc(v)}"`} aria-label="${nomCarta({ p, n })}"></${et}>`;
 }
 const cartaProp = c => `<div class="prop"><b style="background:${esc(c.col)}">${esc(c.nombre)}</b><ul>${c.lineas.map(l => `<li class="${l[2] ? 'si' : ''}"><span>${esc(l[0])}</span><span>${esc(l[1])}</span></li>`).join('')}</ul>${c.nota ? `<em>${esc(c.nota)}</em>` : ''}</div>`;
 function pintaVista(v) {
@@ -107,35 +102,41 @@ function dibujaQR(t) {
 const qrWifi = r => `WIFI:T:WPA;S:${r.ssid.replace(/([\\;,:"])/g, '\\$1')};P:${r.clave.replace(/([\\;,:"])/g, '\\$1')};;`;
 async function pantallaMoviles() {
   const antes = vista; vista = 'moviles'; cabecera('Móviles');
-  let via = lee('via', 'zona');
+  let via = lee('via', 'bt');
   const dir = l => `<b class="url">${l.map(esc).join(' o ')}</b>`;
   const propia = () => red
     ? `<div class="pasos"><div><h2>1. Conéctate</h2>${dibujaQR(qrWifi(red))}<p>WiFi <b class="url">${esc(red.ssid)}</b><br>Contraseña <b class="url">${esc(red.clave)}</b></p></div><div><h2>2. Abre tus cartas</h2>${red.l.length ? `${dibujaQR(red.l[0])}<p>O escribe en el navegador<br>${dir(red.l)}</p>` : '<p class="nota">La señal está creada, pero falta la dirección. Toca «Actualizar».</p>'}</div></div><p>Escanea los dos códigos con la cámara, en orden, y elige tu nombre. Si el móvil avisa de que esta red no tiene internet, sigue conectado.</p>`
     : `<p>La tablet crea una señal WiFi solo para jugar. No hace falta router ni internet, y en los móviles no se instala nada.</p>${avisoRed ? `<p class="nota" role="alert">${esc(avisoRed)}</p>` : ''}${botones(boton('crea', 'Crear la señal'))}`;
+  const blue = () => `<div class="pasos"><div><h2>1. En la tablet</h2><p>Enciende el Bluetooth y activa <b>Compartir por Bluetooth</b>. También puede llamarse «Anclaje a red Bluetooth».</p>${botones(boton('ajbt', 'Abrir ajustes', urlBt && urlBt.length ? 'suave' : ''))}</div>` +
+    `<div><h2>2. En cada móvil</h2><p>Apaga la WiFi y los datos. En Bluetooth, empareja ${tablet ? `<b class="url">${esc(tablet)}</b>` : 'la tablet'}. Si aparece <b>Acceso a Internet</b> junto a su nombre, actívalo.</p>${botones(boton('ajpar', 'Hacer visible la tablet', 'suave'))}</div>` +
+    `<div><h2>3. Abre tus cartas</h2>${urlBt && urlBt.length ? `${dibujaQR(urlBt[0])}<p>O escribe en el navegador<br>${dir(urlBt)}</p>` : '<p class="nota">El código sale aquí en cuanto actives el paso 1.</p>'}</div></div><p>En iPhone este camino no suele funcionar: usa «La tablet crea la señal».</p>`;
   const casa = () => !urls ? '<p>Preparando el código…</p>' : urls.length
     ? `<div class="union">${dibujaQR(urls[0])}<ol class="reglas"><li>Conecta el móvil a la misma WiFi que la tablet.</li><li>Abre la cámara y apunta al código.</li><li>Elige tu nombre.</li></ol></div><p>O escribe en el navegador ${dir(urls)}</p>`
     : '<p class="nota">La tablet no está en ninguna WiFi. Conéctala o usa «La tablet crea la señal».</p>';
-  const cuerpo = () => (via === 'zona' ? propia() : casa()) +
+  const cuerpo = () => (via === 'bt' ? blue() : via === 'zona' ? propia() : casa()) +
     `<ul class="lista">${jugadores.map(p => `<li>${ficha(p)}<span>${esc(p.nombre)}</span><b>${conexion(p) ? '📱 Enlazado' : '—'}</b></li>`).join('')}</ul>`;
-  const pide1 = () => { if (via === 'casa') Nativo.wifi(); else if (red) Nativo.zona(); };
+  const pide1 = () => { if (via === 'bt') Nativo.bt(); else if (via === 'casa') Nativo.wifi(); else if (red) Nativo.zona(); };
   const chip = (v, t) => `<button class="chip ${via === v ? 'si' : ''}" data-v="via:${v}">${t}</button>`;
-  await pide(`<h1>Cada uno con sus cartas</h1><div class="opciones">${chip('zona', 'La tablet crea la señal')}${chip('casa', 'Usar la WiFi de casa')}</div><div id="union"></div>` + botones(boton('ok', 'Volver'), boton('otra', 'Actualizar', 'suave')), {
+  const mira = setInterval(() => { if (via === 'bt' && $('#union')) Nativo.bt(); }, 2000);
+  await pide(`<h1>Cada uno con sus cartas</h1><div class="opciones">${chip('bt', 'Bluetooth')}${chip('zona', 'La tablet crea la señal')}${chip('casa', 'Usar la WiFi actual')}</div><div id="union"></div>` + botones(boton('ok', 'Volver'), boton('otra', 'Actualizar', 'suave')), {
     hoja: 'ancha',
     monta: () => { pintaMoviles = () => { const d = $('#union'); if (d) d.innerHTML = cuerpo(); }; pintaMoviles(); pide1(); },
     al: (v, b) => {
       if (v === 'ok') return v;
       if (v === 'crea') { avisoRed = 'Creando la señal…'; Nativo.zona(); }
-      if (v === 'otra') pide1();
+      if (v === 'otra') { urlBt = null; pide1(); }
+      if (v === 'ajbt') Nativo.ajustes('anclaje');
+      if (v === 'ajpar') Nativo.ajustes('bluetooth');
       if (v.slice(0, 4) === 'via:') { via = v.slice(4); guarda('via', via); $$('.chip', b.parentNode).forEach(c => c.classList.toggle('si', c === b)); pide1(); }
       pintaMoviles(); return undefined;
     },
   });
-  pintaMoviles = null; vista = antes;
+  clearInterval(mira); pintaMoviles = null; vista = antes;
 }
 
 /* ---------- móvil ---------- */
 let yoSoy = null;
-const textoCorte = '<h1>Conectando…</h1><p>Comprueba que el móvil sigue conectado a la WiFi de la tablet o de casa y que la app sigue abierta en ella.</p>';
+const textoCorte = '<h1>Conectando…</h1><p>Comprueba que el móvil sigue conectado a la tablet y que la app sigue abierta en ella.</p>';
 function pantallaNombre(l) {
   pide(`<h1>¿Quién eres?</h1><div class="opciones">${l.map((p, i) => `<button class="op jug" data-v="${i}">${ficha(p)}${esc(p.nombre)}</button>`).join('')}</div>`)
     .then(v => { yoSoy = l[+v].id; try { sessionStorage.setItem('yo', yoSoy); } catch (e) { /* sin almacenamiento */ } envia(0, { t: 'soy', p: yoSoy }); });

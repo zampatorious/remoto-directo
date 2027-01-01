@@ -536,20 +536,24 @@ const JUEGOS = [
 },
 /* ================= MESA ================= */
 {
-  id: 'oca', grupo: 'mesa', nombre: 'La Oca', icono: '🦢', min: 2, lema: 'De oca a oca y tiro porque me toca.',
+  id: 'oca', grupo: 'mesa', nombre: 'La Oca', icono: '🦢', min: 2, tres: true, lema: 'De oca a oca y tiro porque me toca.',
   reglas: ['Tirad el dado por turnos y avanzad hasta la casilla 63.', 'Oca 🦢 y puente 🌉: saltas y vuelves a tirar.', 'Posada 🏠: un turno sin tirar. Pozo 🕳️ y cárcel 🔒: dos turnos.', 'Laberinto 🌀: vuelves a la 30. Calavera 💀: vuelves a la 1.', 'Hay que llegar justo: si te pasas, rebotas. Puntos: 3 para quien gane.'],
   async ronda({ ps }) {
     const pos = {}, pena = {}, D = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅']; ps.forEach(p => { pos[p.id] = 1; pena[p.id] = 0; });
     const S = { 6: '🌉', 12: '🌉', 19: '🏠', 31: '🕳️', 42: '🌀', 52: '🔒', 58: '💀', 63: '🏁' }; OCAS.slice(0, -1).forEach(k => { S[k] = '🦢'; });
     const tab = () => `<div class="oca">${ESPIRAL.map(([x, y], i) => `<div style="grid-column:${x + 1};grid-row:${y + 1}" class="${i === 62 ? 'meta' : S[i + 1] ? 'esp' : ''}">${i + 1}<span class="s">${S[i + 1] || ''}</span><span class="f">${ps.filter(p => pos[p.id] === i + 1).map(p => ficha(p)).join('')}</span></div>`).join('')}</div>`;
+    const E = Tres.quiere() && Tres.oca(ps, pos, S);
+    const pan = (p, txt, bot, dado) => E ? pide(`<div class="lado"><div class="tb"></div><div class="panel"><h2>${nom(p)}</h2><p>${txt}</p>${botones(boton('ok', bot))}</div></div>`, { hoja: 'ancha', turno: p, monta: () => E.pon($('.tb')) })
+      : di(`${tab()}<div class="fila" style="align-items:center">${dado ? `<span class="dado">${D[dado - 1]}</span>` : ''}<p>${txt}</p></div>`, bot, { hoja: 'ancha', turno: p });
     for (let i = 0; ;) {
       const p = ps[i % ps.length];
-      if (pena[p.id]) { pena[p.id]--; i++; await di(`${tab()}<p>${nom(p)} pierde este turno.</p>`, 'Siguiente', { hoja: 'ancha', turno: p }); continue; }
-      await di(`${tab()}<p>Turno de ${nom(p)}</p>`, 'Tirar el dado', { hoja: 'ancha', turno: p });
-      const d = 1 + azar(6), c = casillaOca(pos[p.id] + d); pos[p.id] = c.n; pita(330 + d * 40, .15);
+      if (pena[p.id]) { pena[p.id]--; i++; await pan(p, `${nom(p)} pierde este turno.`, 'Siguiente'); continue; }
+      await pan(p, `Turno de ${nom(p)}`, 'Tirar el dado');
+      const d = 1 + azar(6), de = pos[p.id], c = casillaOca(de + d); if (E) await E.tira(d); else pita(330 + d * 40, .15);
+      pos[p.id] = c.n; if (E) await E.mueve(ps.indexOf(p), de, d, pos);
       if (c.pierde) pena[p.id] = c.pierde;
       if (c.gana) { suma(p, 3); sonBien(); return `${tab()}<h1>¡Gana ${esc(p.nombre)}!</h1>`; }
-      await di(`${tab()}<div class="fila" style="align-items:center"><span class="dado">${D[d - 1]}</span><p>${nom(p)} saca un <b>${d}</b>. ${c.txt || `Va a la casilla ${c.n}.`}</p></div>`, c.otra ? 'Volver a tirar' : 'Siguiente', { hoja: 'ancha', turno: p });
+      await pan(p, `${nom(p)} saca un <b>${d}</b>. ${c.txt || `Va a la casilla ${c.n}.`}`, c.otra ? 'Volver a tirar' : 'Siguiente', d);
       if (!c.otra) i++;
     }
   },
@@ -570,14 +574,17 @@ const JUEGOS = [
   },
 },
 {
-  id: 'cuatro', grupo: 'mesa', nombre: 'Cuatro en Raya', icono: '🔴', min: 2, lema: 'Duelo de dos; en cada ronda rota la mesa.',
+  id: 'cuatro', grupo: 'mesa', nombre: 'Cuatro en Raya', icono: '🔴', min: 2, tres: true, lema: 'Duelo de dos; en cada ronda rota la mesa.',
   reglas: ['Juegan dos personas. En la siguiente ronda entra el siguiente de la mesa.', 'Por turnos, tocad una columna para soltar una ficha.', 'Gana quien junte cuatro en línea, también en diagonal.', 'Puntos: 2 para quien gane, 1 para cada uno si empatan.'],
   async ronda({ ps }) {
     const d = ps.slice(0, 2), t = Array.from({ length: 7 }, () => Array(6).fill(null)); let i = 0, g = null;
     const tab = () => `<div class="cuatro">${t.map((c, x) => `<button data-v="${x}" aria-label="Columna ${x + 1}" ${g || c[5] ? 'disabled' : ''}>${[5, 4, 3, 2, 1, 0].map(y => `<i class="${g && g.some(k => k[0] === x && k[1] === y) ? 'gana' : ''}" ${c[y] ? `style="background:${c[y].color}"` : ''}></i>`).join('')}</button>`).join('')}</div>`;
+    const E = Tres.quiere() && Tres.cuatro();
     while (!g && t.some(c => !c[5])) {
-      const p = d[i++ % 2], x = +await pide(`<h2>${nom(d[0])} contra ${nom(d[1])}</h2><p>Suelta ${nom(p)}</p>${tab()}`, { turno: p }), y = t[x].indexOf(null);
-      t[x][y] = p; pita(300, .1); g = cuatroEnRaya(t, x, y);
+      const p = d[i++ % 2], cab = `<h2>${nom(d[0])} contra ${nom(d[1])}</h2><p>Suelta ${nom(p)}</p>`;
+      const x = +await pide(E ? `<div class="lado"><div class="tb"></div><div class="panel">${cab}<p>Toca una columna.</p></div></div>` : cab + tab(), { turno: p, hoja: E ? 'ancha' : '', monta: () => { if (E) E.pon($('.tb')); }, al: v => t[+v][5] ? undefined : v }), y = t[x].indexOf(null);
+      t[x][y] = p; if (E) await E.suelta(x, y, p.color); pita(300, .1); g = cuatroEnRaya(t, x, y);
+      if (g && E) await E.gana(g);
       if (g) { suma(p, 2); sonBien(); return `<h1>¡Gana ${esc(p.nombre)}!</h1>${tab()}`; }
     }
     d.forEach(p => suma(p, 1)); return `<h1>Empate</h1>${tab()}`;
