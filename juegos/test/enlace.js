@@ -46,20 +46,20 @@ const raiz = path.join(__dirname, '..'), app = path.join(raiz, 'app'), src = pat
   assert.deepEqual([await est('/ev?k=mala&c=x'), await est('/di?c=x', { method: 'POST', body: '{}' }), await est('/data.js'), await est('/../AndroidManifest.xml'), await est('/di?k=clave123&c=nadie', { method: 'POST', body: '{}' })], [403, 403, 404, 404, 410]);
 
   await toca(host, '[data-v=ok]'); await toca(host, '[data-v="j:brisca"]'); await toca(host, '[data-v=ya]');
-  const jug = { Ana: ana, Luis: luis }; let movidas = 0, pases = 0, hechas = false;
+  const jug = { Ana: ana, Luis: luis }; let movidas = 0, pases = 0; const cortes = {};
   for (let k = 0; k < 900 && !(await host.evaluate(() => $('#stage').className === 'fin')); k++) {
     await host.waitForTimeout(40);
     const t = await host.evaluate(() => ({ quien: oyente && jugadores.find(p => p.id === oyente.pid).nombre, cl: $('#stage').className, ok: !!$('#stage [data-v=ok]'), carta: !!$('#stage .mano [data-v]') }));
     if (t.quien) {
       const p = jug[t.quien]; await p.waitForSelector('.mano button.naipe', { timeout: 5000 });
       if (movidas === 4) { await foto(host, 'm2_mesa'); await foto(p, 'm3_mano'); }
-      if (movidas === 6 && !hechas) { hechas = true; if (t.quien === 'Luis') await p.evaluate(() => corta()); else await p.reload(); await p.waitForTimeout(200); await p.waitForSelector('.mano button.naipe', { timeout: 8000 }); } // se corta y vuelve con su mano
+      if (movidas > 5 && !cortes[t.quien]) { cortes[t.quien] = true; if (t.quien === 'Luis') await p.evaluate(() => corta()); else await p.reload(); await p.waitForTimeout(200); await p.waitForSelector('.mano button.naipe', { timeout: 8000 }); } // se corta y vuelve con su mano
       const otro = jug[t.quien === 'Ana' ? 'Luis' : 'Ana']; assert.equal(await otro.locator('.mano button').count(), 0, 'solo toca quien tiene el turno');
       await toca(p, '.mano button.naipe'); movidas++; await host.waitForFunction(q => !oyente || jugadores.find(p => p.id === oyente.pid).nombre !== q || $('#stage [data-v=ok]'), t.quien, { timeout: 5000 });
     } else if (t.cl === 'pasa' || (t.ok && !t.carta)) { if (t.cl === 'pasa') { pases++; assert(/Nora/.test(await host.textContent('#stage'))); } await host.waitForTimeout(300); await host.evaluate(() => $('#stage [data-v=ok]').click()); }
     else if (t.carta) { await host.waitForTimeout(300); await host.evaluate(() => $('#stage .mano button.naipe').click()); }
   }
-  assert.equal(movidas, 26); assert.equal(pases, 13); await foto(host, 'm4_fin');
+  assert.equal(Object.keys(cortes).length, 2); assert.equal(movidas, 26); assert.equal(pases, 13); await foto(host, 'm4_fin');
   const pts = (await host.textContent('.hoja p')).match(/: (\d+)/g).reduce((s, x) => s + +x.slice(2), 0); assert.equal(pts, 120);
 
   await toca(host, '[data-v=fin]'); await toca(host, '[data-v="j:magnate"]'); await toca(host, '[data-v=ya]');

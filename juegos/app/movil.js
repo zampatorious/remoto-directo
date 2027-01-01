@@ -32,6 +32,7 @@ function porBluetooth(clave) {
   const llega = v => { // un mensaje por línea, en trozos
     for (const b of new Uint8Array(v.buffer, v.byteOffset, v.byteLength)) if (b !== 10) resto.push(b); else { const m = new TextDecoder().decode(new Uint8Array(resto)); resto = []; enlaceEvento(JSON.stringify({ t: 'msg', m })); }
   };
+  const oye = e => llega(e.target.value); // siempre la misma, para no oír dos veces tras reconectar
   const escribe1 = txt => {
     const a = sube, b = new TextEncoder().encode(txt + '\n');
     cadena = cadena.then(async () => { for (let i = 0; a && a === sube && i < b.length; i += 20) { const t = b.slice(i, i + 20); await (a.writeValueWithResponse ? a.writeValueWithResponse(t) : a.writeValue(t)); } }).catch(() => {});
@@ -39,7 +40,7 @@ function porBluetooth(clave) {
   window.Nativo = { envia: (_, m) => escribe1(m) };
   const enchufa = async d => {
     resto = []; const s = await (await d.gatt.connect()).getPrimaryService(U(2)), baja = await s.getCharacteristic(U(3)), su = await s.getCharacteristic(U(4));
-    baja.addEventListener('characteristicvaluechanged', e => llega(e.target.value)); await baja.startNotifications();
+    baja.addEventListener('characteristicvaluechanged', oye); await baja.startNotifications();
     sube = su; cadena = Promise.resolve(); fallos = 0; escribe1('clave:' + clave);
   };
   const otra = d => setTimeout(() => enchufa(d).catch(() => { if (++fallos < 8) otra(d); else empieza('Se ha perdido la conexión. Acerca el móvil a la tablet.'); }), 1200);
