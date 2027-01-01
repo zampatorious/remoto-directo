@@ -107,3 +107,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:30px;heigh
 /* Los botones de la pantalla quedan siempre a la vista, aunque el contenido sea más alto. */
 #stage:not(.inicio) .hoja>.fila:last-child{position:sticky;bottom:-22px;width:100%;background:var(--papel);padding:10px 0 14px;z-index:2}
 @media(orientation:landscape){.papel{height:42vh}.oca div{height:min(7.2vh,74px);min-height:38px}.hoja.ancha{gap:11px}}
+.huecos.pq{font-size:clamp(24px,4vw,38px);line-height:1.1}
+.util{display:flex;flex-wrap:wrap;gap:10px 26px;justify-content:center}.util .colores{gap:8px}
+.colores i{display:block;margin:auto;border-radius:50%;background:var(--tinta)}.colores .goma{background:#fff;padding:0}
+.colores .chip{width:auto;border:3px solid var(--linea);border-radius:99px;box-shadow:none}

@@ -290,6 +290,49 @@ const JUEGOS = [
   },
 },
 {
+  id: 'pinturillo', grupo: 'actua', nombre: 'Pinturillo', icono: '🖍️', min: 3, lema: 'Elige palabra, dibuja y que corran las pistas.',
+  reglas: ['En tu turno ves tres palabras en secreto y eliges cuál dibujar.', 'Deja la tablet en la mesa y dibuja, sin letras ni números. Los demás ven cuántas letras tiene.', 'Con el tiempo van apareciendo letras de pista.', 'Decid las respuestas en voz alta y tocad el nombre de quien acierte primero.', 'Puntos: de 5 a 1 para quien acierta, más cuanto antes. 2 para quien dibuja.'],
+  opciones: [opTiempo(90, 60, 90, 120), { id: 'v', nombre: 'Vueltas', def: '1', valores: [['1', '1'], ['2', '2'], ['3', '3']] }, { id: 'pis', nombre: 'Letras de pista', def: 'si', valores: [['si', 'Sí'], ['no', 'No']] }],
+  async ronda({ ps, o }) {
+    const COL = [['#1d2b27', 'Negro'], ['#d6452b', 'Rojo'], ['#f07f2e', 'Naranja'], ['#f4c81f', 'Amarillo'], ['#2e8b3d', 'Verde'], ['#1f6fb8', 'Azul'], ['#7a3fa0', 'Morado'], ['#e57fb0', 'Rosa'], ['#8a5a2b', 'Marrón']];
+    for (let vu = 0; vu < +o.v; vu++) for (const p of ps) {
+      const tres = baraja(CATS).slice(0, 3).map(c => sacaPalabra(c).w);
+      await pasa(p, 'Te toca dibujar. Que nadie más mire.');
+      const w = tres[+await pide(`<p class="antes">Solo para ${nom(p)}</p><h1>¿Qué vas a dibujar?</h1>${elige(tres)}<p>El tiempo empieza al elegir.</p>`, { clase: 'secreta', turno: p })];
+      const ls = Array.from(w), hay = ls.map((c, i) => c === ' ' || c === '-' ? -1 : i).filter(i => i >= 0);
+      // Como mucho un tercio de las letras, repartidas desde el 40 % del tiempo.
+      const pistas = o.pis === 'si' ? baraja(hay).slice(0, Math.min(4, Math.floor(hay.length / 3))) : [];
+      const c = crono(+o.t); let col = COL[0][0], g = 1, z, t;
+      const pintaHuecos = () => {
+        const gastado = 1 - Math.max(0, c.fin - Date.now()) / c.total;
+        const n = pistas.filter((_, i) => gastado >= .4 + .5 * i / pistas.length).length, ver = pistas.slice(0, n);
+        const h = $('.huecos'); if (!h || h.dataset.n === String(n)) return;
+        h.dataset.n = n;
+        h.innerHTML = ls.map((x, i) => x === ' ' ? '&nbsp; ' : hay.indexOf(i) < 0 || ver.indexOf(i) >= 0 ? esc(x) : '_').join('');
+      };
+      const marca = b => { $$('.si', b.parentNode).forEach(x => x.classList.remove('si')); b.classList.add('si'); };
+      const v = await conTiempo(c, `<p class="huecos pq"></p><div class="papel"></div><div class="util"><div class="colores">${COL.map((k, i) => `<button class="${i ? '' : 'si'}" style="background:${k[0]}" data-v="c:${k[0]}" aria-label="${k[1]}"></button>`).join('')}<button class="goma" data-v="c:#ffffff" aria-label="Goma">🧽</button></div>` +
+        `<div class="colores">${[[.7, 'fino'], [1, 'medio'], [3, 'grueso']].map(k => `<button class="goma ${k[0] === 1 ? 'si' : ''}" data-v="g:${k[0]}" aria-label="Trazo ${k[1]}"><i style="width:${6 + k[0] * 7}px;height:${6 + k[0] * 7}px"></i></button>`).join('')}</div>` +
+        `<div class="colores"><button class="chip" data-v="borra">Deshacer</button><button class="chip" data-v="vacia">Borrar todo</button></div></div><p>¿Quién lo ha acertado?</p>${caras(ps.filter(x => x !== p))}`, {
+        hoja: 'ancha', turno: p,
+        monta: st => { z = lienzo($('.papel', st), [], () => col, false, () => g); pintaHuecos(); t = cada(pintaHuecos, 500); },
+        al: (k, b) => {
+          if (k === 'borra') { z.borra(); return undefined; }
+          if (k === 'vacia') { z.vacia(); return undefined; }
+          if (k.slice(0, 2) === 'c:') { col = k.slice(2); marca(b); return undefined; }
+          if (k.slice(0, 2) === 'g:') { g = +k.slice(2); marca(b); return undefined; }
+          return k;
+        },
+      });
+      clearInterval(t);
+      const q = ps.find(x => x.id === v), pt = Math.min(5, Math.max(1, Math.ceil(5 * (c.fin - Date.now()) / c.total)));
+      if (q) { suma(q, pt); suma(p, 2); sonBien(); }
+      await di(`<h1>${q ? `¡Bien, ${esc(q.nombre)}!` : 'Se acabó el tiempo'}</h1><p>Era</p><p class="palabra">${w}</p>${q ? `<p>${nom(q)} +${pt} · ${nom(p)} +2</p>` : ''}`);
+    }
+    return '<h1>¡Fin del Pinturillo!</h1>';
+  },
+},
+{
   id: 'quiensoy', grupo: 'actua', nombre: '¿Quién soy?', icono: '🤔', min: 2, lema: 'Todos ven tu personaje menos tú.',
   reglas: ['En tu turno, sujeta la tablet con la pantalla hacia los demás, sin mirar.', 'Haz preguntas de sí o no: «¿Soy real?», «¿Salgo en una película?».', 'Un compañero toca «Acertado» o «Pasar» por ti.', 'Puntos: 1 por cada personaje acertado.'],
   opciones: [opTiempo(90, 60, 90, 120, 180)],

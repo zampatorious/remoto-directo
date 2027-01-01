@@ -21,6 +21,8 @@ const url = 'file://' + path.join(__dirname, '../app/index.html');
   assert.deepStrictEqual(r.oca.map(x => x.n), [9, 12, 19, 30, 1, 63, 63, 61, 62]); assert(r.oca[5].gana && r.oca[6].gana && !r.oca[7].gana);
   assert.equal(r.esp, 63); assert.equal(r.diag.length, 4); assert.equal(r.no, null);
   const casos = []; for (const [id, min, ops] of r.ids) for (const n of [min, 7, 12]) casos.push([id, ops, n]);
+  const [parte, de] = (process.argv[2] || '1/1').split('/').map(Number); // p. ej. 2/3: solo el segundo tercio
+  casos.splice(0, casos.length, ...casos.filter((_, i) => i % de === parte - 1));
   const juega = async ([id, ops, n]) => {
     const vp = n === 7 ? { width: 800, height: 1280 } : { width: 1280, height: 800 };
     const p = await abre(n, vp); let pasos = 0, rondas = 0; const vistas = new Set();

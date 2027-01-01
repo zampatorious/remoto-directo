@@ -157,16 +157,16 @@ async function vota(votantes, candidatos, titulo, modo) {
 }
 
 /* ---------- lienzo para dibujar ---------- */
-function lienzo(caja, trazos, color, soloUno) {
+function lienzo(caja, trazos, color, soloUno, grosor) {
   const cv = document.createElement('canvas'); caja.appendChild(cv);
   const x = cv.getContext('2d'); let act = null, hechos = 0;
   const pinta = () => {
     const r = caja.getBoundingClientRect(), d = window.devicePixelRatio || 1;
     const w = Math.round(r.width * d), h = Math.round(r.height * d);
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
-    x.clearRect(0, 0, w, h); x.lineCap = x.lineJoin = 'round'; x.lineWidth = Math.max(4, Math.min(w, h) / 90);
+    x.clearRect(0, 0, w, h); x.lineCap = x.lineJoin = 'round'; const base = Math.max(4, Math.min(w, h) / 90);
     trazos.forEach(t => {
-      x.strokeStyle = t.c; x.beginPath();
+      x.strokeStyle = t.c; x.lineWidth = base * (t.g || 1); x.beginPath();
       t.p.forEach((q, i) => i ? x.lineTo(q[0] * w, q[1] * h) : x.moveTo(q[0] * w, q[1] * h));
       if (t.p.length === 1) x.lineTo(t.p[0][0] * w + .1, t.p[0][1] * h);
       x.stroke();
@@ -176,7 +176,7 @@ function lienzo(caja, trazos, color, soloUno) {
   cv.onpointerdown = e => {
     if (act || (soloUno && hechos)) return;
     try { cv.setPointerCapture(e.pointerId); } catch (_) { /* puntero ya soltado */ }
-    act = { id: e.pointerId, t: { c: color(), p: [pos(e)] } }; trazos.push(act.t); pinta();
+    act = { id: e.pointerId, t: { c: color(), g: grosor ? grosor() : 1, p: [pos(e)] } }; trazos.push(act.t); pinta();
   };
   cv.onpointermove = e => { if (act && act.id === e.pointerId) { act.t.p.push(pos(e)); pinta(); } };
   cv.onpointerup = cv.onpointercancel = e => { if (act && act.id === e.pointerId) { act = null; hechos++; } };
