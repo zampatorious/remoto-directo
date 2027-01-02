@@ -1,0 +1,2 @@
+/* Creado por datos/crea.py */
+const TRIVIA_INDICE = [{"id": "ciencia", "c": "Ciencia", "n": 31499}, {"id": "geografia", "c": "Geografía", "n": 31509}, {"id": "historia", "c": "Historia", "n": 31500}, {"id": "arte", "c": "Arte y cultura", "n": 31502}, {"id": "cine", "c": "Cine y tele", "n": 31499}, {"id": "deportes", "c": "Deportes", "n": 31518}, {"id": "animales", "c": "Animales", "n": 31500}, {"id": "comida", "c": "Comida", "n": 31501}, {"id": "mates", "c": "Mates y lógica", "n": 35744}];

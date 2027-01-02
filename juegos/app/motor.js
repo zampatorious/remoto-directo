@@ -72,22 +72,14 @@ const pasa = (p, txt) => pide(
   `<p class="antes">Pásale la tablet a</p>${ficha(p, 'grande')}<h1>${esc(p.nombre)}</h1><p>${txt || 'Que nadie más mire la pantalla.'}</p>` +
   botones(boton('ok', `Soy ${esc(p.nombre)}`)), { clase: 'pasa', turno: p });
 async function secreto(p, html, txt) {
-  await pasa(p);
-  await pide(`<p class="antes">Solo para ${nom(p)}</p>${html}` + botones(boton('ok', txt || 'Entendido, ocultar')), { clase: 'secreta', turno: p });
+  await privado(p, `<p class="antes">Solo para ${nom(p)}</p>${html}` + botones(boton('ok', txt || 'Entendido, ocultar')), { queda: html });
 }
-/* Turno con texto libre. valida(t) devuelve un mensaje de error o nada. */
-function escribe(p, html, o) {
+/* Turno con texto libre, en secreto. valida(t) devuelve un mensaje de error o nada. */
+async function escribe(p, html, o) {
   o = o || {};
-  return pide(`${html}<input class="txt" maxlength="${o.max || 40}" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="${esc(o.pista || 'Escribe aquí')}"><p class="error" role="alert"></p>` + botones(boton('ok', o.boton || 'Listo')), {
-    clase: 'secreta', turno: p,
-    monta: (st, fin) => { $('.txt', st).onkeydown = e => { if (e.key === 'Enter') $('.bt', st).click(); }; },
-    al: () => {
-      const t = $('.txt').value.trim();
-      const err = !t ? 'Escribe algo antes de seguir.' : o.valida && o.valida(t);
-      if (err) { $('.error').textContent = err; return undefined; }
-      return t;
-    },
-  });
+  const r = await privado(p, `${html}<input class="txt" maxlength="${o.max || 40}" autocomplete="off" spellcheck="false" placeholder="${esc(o.pista || 'Escribe aquí')}">` + botones(boton('ok', o.boton || 'Listo')),
+    { pasa: o.pasa, valida: (v, c) => !c[0] ? 'Escribe algo antes de seguir.' : o.valida && o.valida(c[0]) });
+  return r.c[0].slice(0, o.max || 40);
 }
 
 /* ---------- tiempo y sonido ---------- */
@@ -147,8 +139,7 @@ async function vota(votantes, candidatos, titulo, modo) {
   }
   const votos = {};
   for (const p of votantes) {
-    await pasa(p, 'Tu voto es secreto.');
-    votos[p.id] = await pide(`<h1>${titulo}</h1><p>Vota ${nom(p)}</p>${caras(candidatos.filter(x => x.id !== p.id))}`, { clase: 'secreta', turno: p });
+    votos[p.id] = (await privado(p, `<h1>${titulo}</h1><p>Vota ${nom(p)}</p>${caras(candidatos.filter(x => x.id !== p.id))}`, { pasa: 'Tu voto es secreto.' })).v;
   }
   const n = p => Object.keys(votos).filter(k => votos[k] === p.id).length;
   const orden = candidatos.slice().sort((a, b) => n(b) - n(a));
@@ -309,7 +300,7 @@ async function prepara(j) {
   if (sal && !sal.ids.every(id => jugadores.some(p => p.id === id))) sal = null;
   const cuantos = j.min === j.max ? (j.min === 1 ? 'Elige a una persona.' : `Elegid a ${j.min} personas.`) : `Elegid de ${j.min} a ${j.max} personas.`;
   const v = await pide(`<div class="dib gr">${j.icono}</div><h1>${j.nombre}</h1>` +
-    (j.movil && hayMoviles() ? `<div class="ajuste"><b>¿Dónde ve cada uno sus cartas?</b><div>${[['tablet', 'Todos en esta tablet'], ['movil', `📱 Cada uno en su móvil${enlazados().length ? ` (${enlazados().length})` : ''}`]].map(v => `<button class="chip ${(lee('manos', 'tablet') === 'movil' && enlazados().length ? 'movil' : 'tablet') === v[0] ? 'si' : ''}" data-v="manos:${v[0]}">${v[1]}</button>`).join('')}</div><p>${j.pista || 'En la tablet, cada uno la coge en su turno y solo ve sus cartas.'}</p></div>` : '') +
+    (j.movil && hayMoviles() ? `<div class="ajuste"><b>${j.movil === true ? '¿Dónde ve cada uno sus cartas?' : j.movil}</b><div>${[['tablet', 'Todos en esta tablet'], ['movil', `📱 Cada uno en su móvil${enlazados().length ? ` (${enlazados().length})` : ''}`]].map(v => `<button class="chip ${(lee('manos', 'tablet') === 'movil' && enlazados().length ? 'movil' : 'tablet') === v[0] ? 'si' : ''}" data-v="manos:${v[0]}">${v[1]}</button>`).join('')}</div><p>${j.pista || (j.movil === true ? 'En la tablet, cada uno la coge en su turno y solo ve sus cartas.' : 'En la tablet, pasa de mano en mano. Con móviles, cada uno lo hace en el suyo.')}</p></div>` : '') +
     `<ol class="reglas">${j.reglas.map(r => `<li>${r}</li>`).join('')}</ol>` +
     (sobran ? `<div class="ajuste"><b>¿Quién juega?</b> ${cuantos}<div>${jugadores.map(p => `<button class="chip ${mesa.indexOf(p.id) >= 0 ? 'si' : ''}" aria-pressed="${mesa.indexOf(p.id) >= 0}" data-v="q:${p.id}">${esc(p.nombre)}</button>`).join('')}</div></div>` : '') +
     (j.opciones || []).map(o => `<div class="ajuste"><b>${o.nombre}</b><div>${o.valores.map(v => `<button class="chip ${ops[o.id] === v[0] ? 'si' : ''}" aria-pressed="${ops[o.id] === v[0]}" data-v="o:${o.id}:${esc(v[0])}">${v[1]}</button>`).join('')}</div></div>`).join('') +
@@ -349,7 +340,7 @@ async function prepara(j) {
       ps: orden.slice(), o: op, ronda, estado: vieja ? sal.estado : null,
       guarda: e => guarda('s_' + j.id, { ids: orden.map(p => p.id), mesa: mesaIds, pts: antes, ops: op, estado: e }),
     });
-    guarda('s_' + j.id, null);
+    guarda('s_' + j.id, null); reposo();
     relojes.forEach(clearInterval); relojes = [];
     const noche = lee('noche', {});
     sillas.forEach(p => { const d = (partida.pts[p.id] || 0) - (antes[p.id] || 0); if (d) noche[p.nombre] = (noche[p.nombre] || 0) + d; });
