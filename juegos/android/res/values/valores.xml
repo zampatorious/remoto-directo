@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="app">Juegos en familia</string>
+  <color name="mesa">#123f35</color>
+  <style name="Tema" parent="@android:style/Theme.Material.NoActionBar">
+    <item name="android:windowBackground">@color/mesa</item>
+    <item name="android:statusBarColor">@color/mesa</item>
+    <item name="android:navigationBarColor">@color/mesa</item>
+  </style>
+</resources>
