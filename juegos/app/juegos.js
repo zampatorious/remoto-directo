@@ -10,7 +10,8 @@ const GRUPOS = [
 ];
 const espera = ms => new Promise(ok => { const t = cada(() => { clearInterval(t); ok(); }, ms); });
 const lista = l => l.map(nom).join(', ').replace(/, ([^,]*)$/, ' y $1');
-const OP_VOTO = { id: 'voto', nombre: 'Votación', def: 'juntos', valores: [['juntos', 'Señalando todos a la vez'], ['secreta', 'Secreta, pasando la tablet']] };
+const LO_SUYO = '¿Dónde ve cada uno lo secreto?';
+const OP_VOTO = { id: 'voto', nombre: 'Votación', def: 'juntos', valores: [['juntos', 'Señalando todos a la vez'], ['secreta', 'Secreta']] };
 const opTiempo = (def, ...v) => ({ id: 't', nombre: 'Tiempo', def: String(def), valores: v.map(x => [String(x), x < 120 ? x + ' s' : x / 60 + ' min']) });
 const CATS = Object.keys(PALABRAS);
 const OP_CAT = { id: 'cat', nombre: 'Palabras', def: 'todas', valores: [['todas', 'De todo']].concat(CATS.map(c => [c, c])) };
@@ -45,16 +46,19 @@ async function caza({ ps, malos, o, pista, alCaer, titulo }) {
 async function adivinanzas(ps, o, cfg) {
   const resumen = [];
   for (const p of ps) {
-    await pasa(p, cfg.intro);
+    const lejos = remoto(p);
+    if (lejos) await di(`${ficha(p, 'grande')}<h1>Turno de ${esc(p.nombre)}</h1><p>Lo que sale lo verás en tu móvil. El tiempo empieza al tocar el botón.</p>`, 'Empezar', { turno: p }); else await pasa(p, cfg.intro);
     const c = crono(+o.t), otros = ps.filter(x => x !== p); let ok = 0;
     for (;;) {
-      const v = await conTiempo(c, `${cfg.carta()}<p><b>¿Quién lo ha acertado?</b> Toca su nombre.</p>${caras(otros)}` +
+      const carta = cfg.carta(); if (lejos) ensena(p, carta);
+      const v = await conTiempo(c, `${lejos ? `<h1>📱 ${esc(p.nombre)} lo ve en su móvil</h1>` : carta}<p><b>¿Quién lo ha acertado?</b> Toca su nombre.</p>${caras(otros)}` +
         botones(boton('paso', 'Pasar a otra', 'suave'), cfg.falta ? boton('falta', cfg.falta, 'suave') : ''), { turno: p, clase: 'secreta' });
       if (v === 'tiempo') break;
       if (v === 'falta') { suma(p, -1); sonMal(); continue; }
       const q = otros.find(x => x.id === v);
       if (q) { ok++; suma(p, 1); suma(q, 1); sonBien(); }
     }
+    if (lejos) ensena(p);
     resumen.push(`${nom(p)}: ${ok}`);
     await di(`<h1>¡Tiempo!</h1><p>${nom(p)} ha conseguido ${ok} ${ok === 1 ? 'acierto' : 'aciertos'}.</p>`);
   }
@@ -102,7 +106,7 @@ function cuatroEnRaya(t, c, f) {
 const JUEGOS = [
 /* ================= ¿QUIÉN MIENTE? ================= */
 {
-  id: 'impostor', grupo: 'oculto', nombre: 'El Impostor', icono: '🕵️', min: 3, lema: 'Todos saben la palabra menos uno.',
+  id: 'impostor', movil: LO_SUYO, grupo: 'oculto', nombre: 'El Impostor', icono: '🕵️', min: 3, lema: 'Todos saben la palabra menos uno.',
   reglas: ['La tablet pasa de mano en mano y cada uno ve la palabra secreta. El impostor no la tiene.', 'Por turnos, decid una sola palabra relacionada. Ni muy clara ni muy rara.', 'Votad quién es el impostor.', 'Si lo pilláis, aún puede ganar adivinando la palabra.', 'Puntos: 1 para cada inocente si ganan, 3 para cada impostor si gana.'],
   opciones: [
     { id: 'n', nombre: 'Impostores', def: '1', valores: [['1', '1'], ['2', '2 (desde 5 jugadores)'], ['3', '3 (desde 7 jugadores)']] },
@@ -129,7 +133,7 @@ const JUEGOS = [
   },
 },
 {
-  id: 'infiltrado', grupo: 'oculto', nombre: 'El Infiltrado', icono: '🎭', min: 3, lema: 'Dos palabras parecidas y nadie sabe de qué bando es.',
+  id: 'infiltrado', movil: LO_SUYO, grupo: 'oculto', nombre: 'El Infiltrado', icono: '🎭', min: 3, lema: 'Dos palabras parecidas y nadie sabe de qué bando es.',
   reglas: ['Casi todos reciben la misma palabra. El infiltrado recibe una muy parecida, pero no lo sabe.', 'Don Nadie no recibe palabra y tiene que improvisar.', 'Por turnos, describid vuestra palabra con una pista corta.', 'Votad y eliminad hasta que caigan todos los intrusos. Si Don Nadie cae, puede ganar adivinando la palabra.', 'Puntos: 1 para cada aldeano si ganan, 3 para cada intruso si ganan ellos.'],
   opciones: [{ id: 'nadie', nombre: 'Don Nadie', def: 'si', valores: [['si', 'Sí (desde 5 jugadores)'], ['no', 'No']] }, { id: 'v', nombre: 'Vueltas de pistas', def: '1', valores: [['1', '1'], ['2', '2']] }, OP_VOTO],
   async ronda({ ps, o }) {
@@ -154,7 +158,7 @@ const JUEGOS = [
   },
 },
 {
-  id: 'espia', grupo: 'oculto', nombre: 'El Espía', icono: '🗺️', min: 3, lema: 'Todos sabéis dónde estáis. El espía, no.',
+  id: 'espia', movil: LO_SUYO, grupo: 'oculto', nombre: 'El Espía', icono: '🗺️', min: 3, lema: 'Todos sabéis dónde estáis. El espía, no.',
   reglas: ['Todos ven el mismo lugar y un papel, menos el espía.', 'Por turnos, haced una pregunta a quien queráis: «¿Vienes mucho por aquí?».', 'En cualquier momento podéis votar. El espía también puede descubrirse y elegir el lugar.', 'Puntos: 1 para cada uno si cazáis al espía, 3 para el espía si se libra o acierta el lugar.'],
   opciones: [opTiempo(360, 240, 360, 480), OP_VOTO],
   async ronda({ ps, o }) {
@@ -177,7 +181,7 @@ const JUEGOS = [
   },
 },
 {
-  id: 'lobo', grupo: 'oculto', nombre: 'Hombres Lobo', icono: '🐺', min: 5, lema: 'De noche cazan los lobos, de día vota el pueblo.',
+  id: 'lobo', movil: LO_SUYO, grupo: 'oculto', nombre: 'Hombres Lobo', icono: '🐺', min: 5, lema: 'De noche cazan los lobos, de día vota el pueblo.',
   reglas: ['Cada uno recibe un papel secreto: lobo, vidente, médica o aldeano.', 'De noche la tablet pasa por todos. Todos tocan algo, así nadie sabe quién es quién.', 'Los lobos eligen víctima, la vidente descubre a alguien y la médica protege a alguien.', 'De día, debatid por turnos y votad a quién echar.', 'Gana el pueblo si no quedan lobos. Ganan los lobos si igualan en número al pueblo.', 'Puntos: 1 para cada vecino si gana el pueblo, 3 para cada lobo si ganan ellos.'],
   opciones: [{ id: 'suave', nombre: 'Primera noche', def: 'si', valores: [['si', 'Sin víctima'], ['no', 'Con víctima']] }, OP_VOTO],
   async ronda({ ps, o }) {
@@ -190,14 +194,14 @@ const JUEGOS = [
       await di(`<div class="dib gr">🌙</div><h1>Noche ${noche}</h1><p>La tablet pasará por todos los que siguen en juego.</p>`, 'Empezar la noche', { clase: 'secreta' });
       let presa = null, nuevaProt = null; const caza1 = noche > 1 || o.suave === 'no';
       for (const p of vivos) {
-        await pasa(p); const r = rol[p.id], otros = vivos.filter(x => x !== p);
-        const busca = id => vivos.find(x => x.id === id), cl = { clase: 'secreta', turno: p };
-        if (r === 'lobo' && caza1) presa = busca(await pide(`<h1>Lobo, elige víctima</h1>${presa ? `<p>Tu compañero ha elegido a ${nom(presa)}. Manda el último que elija.</p>` : ''}${caras(vivos.filter(x => rol[x.id] !== 'lobo'))}`, cl));
+        const r = rol[p.id], otros = vivos.filter(x => x !== p);
+        const busca = id => vivos.find(x => x.id === id), solo = async (h, sin) => (await privado(p, h, { sin })).v;
+        if (r === 'lobo' && caza1) presa = busca(await solo(`<h1>Lobo, elige víctima</h1>${presa ? `<p>Tu compañero ha elegido a ${nom(presa)}. Manda el último que elija.</p>` : ''}${caras(vivos.filter(x => rol[x.id] !== 'lobo'))}`));
         else if (r === 'vidente') {
-          const q = busca(await pide(`<h1>Vidente, ¿a quién miras?</h1>${caras(otros)}`, cl));
-          await di(`<h1>${esc(q.nombre)} ${rol[q.id] === 'lobo' ? 'es lobo 🐺' : 'no es lobo'}</h1>`, 'Entendido, ocultar', cl);
-        } else if (r === 'médica') nuevaProt = busca(await pide(`<h1>Médica, ¿a quién proteges?</h1><p>No puedes repetir la persona de anoche.</p>${caras(vivos.filter(x => x !== prot))}`, cl));
-        else await pide(`<h1>${r === 'lobo' ? 'Lobo, esta noche no hay caza' : 'Aldeano, duerme'}</h1><p>Para disimular, toca a quien te parezca más sospechoso. No tiene efecto.</p>${caras(otros)}`, cl);
+          const q = busca(await solo(`<h1>Vidente, ¿a quién miras?</h1>${caras(otros)}`));
+          await solo(`<h1>${esc(q.nombre)} ${rol[q.id] === 'lobo' ? 'es lobo 🐺' : 'no es lobo'}</h1>` + botones(boton('ok', 'Entendido, ocultar')), true);
+        } else if (r === 'médica') nuevaProt = busca(await solo(`<h1>Médica, ¿a quién proteges?</h1><p>No puedes repetir la persona de anoche.</p>${caras(vivos.filter(x => x !== prot))}`));
+        else await solo(`<h1>${r === 'lobo' ? 'Lobo, esta noche no hay caza' : 'Aldeano, duerme'}</h1><p>Para disimular, toca a quien te parezca más sospechoso. No tiene efecto.</p>${caras(otros)}`);
       }
       prot = nuevaProt;
       const cae = presa && presa !== prot ? presa : null;
@@ -215,7 +219,7 @@ const JUEGOS = [
   },
 },
 {
-  id: 'artista', grupo: 'oculto', nombre: 'El Artista Impostor', icono: '🎨', min: 4, lema: 'Un dibujo entre todos y un impostor que no sabe qué es.',
+  id: 'artista', movil: LO_SUYO, grupo: 'oculto', nombre: 'El Artista Impostor', icono: '🎨', min: 4, lema: 'Un dibujo entre todos y un impostor que no sabe qué es.',
   reglas: ['Todos ven qué hay que dibujar menos el impostor, que solo ve la categoría.', 'Por turnos, cada uno añade un solo trazo de su color, sin levantar el dedo.', 'Tras dos vueltas, votad quién es el impostor.', 'Si lo pilláis, puede ganar adivinando el dibujo.', 'Puntos: 1 para cada artista si ganan, 3 para el impostor si gana.'],
   opciones: [{ id: 'v', nombre: 'Vueltas', def: '2', valores: [['1', '1'], ['2', '2'], ['3', '3']] }, OP_VOTO],
   async ronda({ ps, o }) {
@@ -240,12 +244,12 @@ const JUEGOS = [
   },
 },
 {
-  id: 'pregunta', grupo: 'oculto', nombre: 'La Pregunta Trampa', icono: '❓', min: 3, lema: 'A uno le ha tocado una pregunta distinta.',
+  id: 'pregunta', movil: LO_SUYO, grupo: 'oculto', nombre: 'La Pregunta Trampa', icono: '❓', min: 3, lema: 'A uno le ha tocado una pregunta distinta.',
   reglas: ['Cada uno lee una pregunta y escribe su respuesta en secreto. A uno le toca otra pregunta parecida.', 'Se enseñan todas las respuestas junto a la pregunta verdadera.', 'Por turnos, explicad vuestra respuesta. Quien tenga la trampa, que disimule.', 'Puntos: 1 para cada uno si lo cazáis, 3 para el de la trampa si se libra.'],
   opciones: [OP_VOTO],
   async ronda({ ps, o }) {
     const [a, b] = baraja(saca('pregimp', PREGUNTAS_IMP)), imp = uno(ps), r = {};
-    for (const p of ps) { await pasa(p); r[p.id] = await escribe(p, `<p>Contesta sin decir nada en voz alta</p><h1>${p === imp ? b : a}</h1>`, { pista: 'Tu respuesta' }); }
+    for (const p of ps) { r[p.id] = await escribe(p, `<p>Contesta sin decir nada en voz alta</p><h1>${p === imp ? b : a}</h1>`, { pista: 'Tu respuesta' }); }
     const tab = `<h1>${a}</h1><ul class="lista">${ps.map(p => `<li>${ficha(p)}<span>${esc(p.nombre)}: <b>${esc(r[p.id])}</b></span></li>`).join('')}</ul>`;
     await di(`<p class="antes">La pregunta verdadera era</p>${tab}`, 'Explicarse por turnos');
     await vueltas(ps, 1, p => `<p>Has contestado <b>${esc(r[p.id])}</b>. Explícate.</p><p class="nota">${a}</p>`, 'Votar ya');
@@ -256,19 +260,19 @@ const JUEGOS = [
 },
 /* ================= ACTUAR ================= */
 {
-  id: 'mimica', grupo: 'actua', nombre: 'Mímica', icono: '🤹', min: 3, lema: 'Sin hablar y sin hacer ruidos.',
+  id: 'mimica', movil: LO_SUYO, grupo: 'actua', nombre: 'Mímica', icono: '🤹', min: 3, lema: 'Sin hablar y sin hacer ruidos.',
   reglas: ['En tu turno coges la tablet y representas lo que salga, solo con gestos.', 'Cuando alguien acierte, toca su nombre y aparece otra.', 'Puntos: 1 para quien actúa y 1 para quien acierta.'],
   opciones: [opTiempo(60, 45, 60, 90), OP_CAT],
   ronda: ({ ps, o }) => adivinanzas(ps, o, { intro: 'Te toca actuar. El tiempo empieza al tocar el botón.', carta: () => { const { c, w } = sacaPalabra(o.cat); return `<p class="antes">${c}</p><p class="palabra">${w}</p>`; } }),
 },
 {
-  id: 'prohibida', grupo: 'actua', nombre: 'Palabra Prohibida', icono: '🤐', min: 3, lema: 'Explícalo sin decir lo evidente.',
+  id: 'prohibida', movil: LO_SUYO, grupo: 'actua', nombre: 'Palabra Prohibida', icono: '🤐', min: 3, lema: 'Explícalo sin decir lo evidente.',
   reglas: ['Explica la palabra sin decirla y sin usar ninguna de las cinco prohibidas.', 'La persona de al lado vigila la pantalla.', 'Cuando alguien acierte, toca su nombre.', 'Puntos: 1 para quien explica y 1 para quien acierta. Decir una prohibida resta 1.'],
   opciones: [opTiempo(60, 45, 60, 90)],
   ronda: ({ ps, o }) => adivinanzas(ps, o, { intro: 'Te toca explicar. El tiempo empieza al tocar el botón.', falta: 'Ha dicho una prohibida', carta: () => { const k = saca('tabu', TABU); return `<p class="palabra">${k.w}</p><ul class="prohibidas">${k.f.map(x => `<li>${x}</li>`).join('')}</ul>`; } }),
 },
 {
-  id: 'dibuja', grupo: 'actua', nombre: 'Dibuja y Adivina', icono: '✏️', min: 3, lema: 'Dibuja en la tablet, sin letras ni números.',
+  id: 'dibuja', movil: LO_SUYO, grupo: 'actua', nombre: 'Dibuja y Adivina', icono: '✏️', min: 3, lema: 'Dibuja en la tablet, sin letras ni números.',
   reglas: ['Por turnos, cada uno ve una palabra en secreto y la dibuja en la pantalla.', 'Los demás dicen en voz alta lo que creen que es.', 'Toca el nombre de quien acierte.', 'Puntos: 2 para quien acierta y 1 para quien dibuja.'],
   opciones: [opTiempo(90, 60, 90, 120), OP_CAT],
   async ronda({ ps, o }) {
@@ -291,15 +295,14 @@ const JUEGOS = [
   },
 },
 {
-  id: 'pinturillo', grupo: 'actua', nombre: 'Pinturillo', icono: '🖍️', min: 3, lema: 'Elige palabra, dibuja y que corran las pistas.',
+  id: 'pinturillo', movil: LO_SUYO, grupo: 'actua', nombre: 'Pinturillo', icono: '🖍️', min: 3, lema: 'Elige palabra, dibuja y que corran las pistas.',
   reglas: ['En tu turno ves tres palabras en secreto y eliges cuál dibujar.', 'Deja la tablet en la mesa y dibuja, sin letras ni números. Los demás ven cuántas letras tiene.', 'Con el tiempo van apareciendo letras de pista.', 'Decid las respuestas en voz alta y tocad el nombre de quien acierte primero.', 'Puntos: de 5 a 1 para quien acierta, más cuanto antes. 2 para quien dibuja.'],
   opciones: [opTiempo(90, 60, 90, 120), { id: 'v', nombre: 'Vueltas', def: '1', valores: [['1', '1'], ['2', '2'], ['3', '3']] }, { id: 'pis', nombre: 'Letras de pista', def: 'si', valores: [['si', 'Sí'], ['no', 'No']] }],
   async ronda({ ps, o }) {
     const COL = [['#1d2b27', 'Negro'], ['#d6452b', 'Rojo'], ['#f07f2e', 'Naranja'], ['#f4c81f', 'Amarillo'], ['#2e8b3d', 'Verde'], ['#1f6fb8', 'Azul'], ['#7a3fa0', 'Morado'], ['#e57fb0', 'Rosa'], ['#8a5a2b', 'Marrón']];
     for (let vu = 0; vu < +o.v; vu++) for (const p of ps) {
       const tres = baraja(CATS).slice(0, 3).map(c => sacaPalabra(c).w);
-      await pasa(p, 'Te toca dibujar. Que nadie más mire.');
-      const w = tres[+await pide(`<p class="antes">Solo para ${nom(p)}</p><h1>¿Qué vas a dibujar?</h1>${elige(tres)}<p>El tiempo empieza al elegir.</p>`, { clase: 'secreta', turno: p })];
+      const w = tres[+(await privado(p, `<p class="antes">Solo para ${nom(p)}</p><h1>¿Qué vas a dibujar?</h1>${elige(tres)}<p>El tiempo empieza al elegir.</p>`, { pasa: 'Te toca dibujar. Que nadie más mire.' })).v];
       const ls = Array.from(w), hay = ls.map((c, i) => c === ' ' || c === '-' ? -1 : i).filter(i => i >= 0);
       // Como mucho un tercio de las letras, repartidas desde el 40 % del tiempo.
       const pistas = o.pis === 'si' ? baraja(hay).slice(0, Math.min(4, Math.floor(hay.length / 3))) : [];
@@ -353,15 +356,14 @@ const JUEGOS = [
 },
 /* ================= PALABRAS ================= */
 {
-  id: 'unica', grupo: 'palabra', nombre: 'Pista Única', icono: '💡', min: 3, lema: 'Las pistas repetidas se borran.',
+  id: 'unica', movil: LO_SUYO, grupo: 'palabra', nombre: 'Pista Única', icono: '💡', min: 3, lema: 'Las pistas repetidas se borran.',
   reglas: ['Uno adivina. Los demás ven la palabra y escriben en secreto una pista de una sola palabra.', 'Si dos pistas coinciden, desaparecen.', 'Quien adivina ve las que quedan y tiene un intento.', 'Si acierta, 1 punto para quien adivina y 1 para cada pista que sobrevivió.'],
   opciones: [OP_CAT],
   async ronda({ ps, o }) {
     const [q, ...r] = ps, { w } = sacaPalabra(o.cat), pis = {};
     await di(`${ficha(q, 'grande')}<h1>Adivina ${esc(q.nombre)}</h1><p>Los demás escribirán una pista cada uno.</p>`, 'Seguir', { turno: q });
     for (const p of r) {
-      await pasa(p, `Que no mire ${esc(q.nombre)}.`);
-      pis[p.id] = await escribe(p, `<p>La palabra es</p><p class="palabra">${w}</p><p>Escribe una pista de una sola palabra.</p>`, { max: 20, pista: 'Tu pista', valida: t => /\s/.test(t) ? 'Tiene que ser una sola palabra.' : norma(t) === norma(w) ? 'No puedes escribir la palabra secreta.' : !norma(t) ? 'Usa letras o números.' : '' });
+      pis[p.id] = await escribe(p, `<p>La palabra es</p><p class="palabra">${w}</p><p>Escribe una pista de una sola palabra.</p>`, { max: 20, pasa: `Que no mire ${esc(q.nombre)}.`, pista: 'Tu pista', valida: t => /\s/.test(t) ? 'Tiene que ser una sola palabra.' : norma(t) === norma(w) ? 'No puedes escribir la palabra secreta.' : !norma(t) ? 'Usa letras o números.' : '' });
     }
     const k = p => norma(pis[p.id]).replace(/(es|s)$/, ''), vale = p => r.filter(x => k(x) === k(p)).length === 1;
     await pasa(q, 'Ya tienes tus pistas.');
@@ -372,15 +374,14 @@ const JUEGOS = [
   },
 },
 {
-  id: 'sintonia', grupo: 'palabra', nombre: 'Sintonía', icono: '🎚️', min: 2, lema: 'Una pista para dar en el punto exacto.',
+  id: 'sintonia', movil: LO_SUYO, grupo: 'palabra', nombre: 'Sintonía', icono: '🎚️', min: 2, lema: 'Una pista para dar en el punto exacto.',
   reglas: ['Uno ve un punto secreto entre dos extremos, por ejemplo entre «Frío» y «Caliente».', 'Da una pista en voz alta que caiga justo ahí: «una sopa de ayer».', 'Los demás, por turnos, colocan su marca sin ver las otras.', 'Puntos: 3, 2 o 1 según lo cerca que quede. Quien da la pista se lleva lo mismo que el mejor.'],
   async ronda({ ps }) {
     const [q, ...r] = ps, [a, b] = saca('sintonia', SINTONIA), meta = 4 + azar(93), m = {};
     const polos = `<div class="polos"><span>${a}</span><span>${b}</span></div>`, linea = `<span class="pin meta" style="left:${meta}%"></span>`;
     await secreto(q, `<h1>Tu punto secreto</h1><div class="dial">${polos}<div class="barra"><span class="zona" style="left:${Math.max(0, meta - 10)}%;right:${Math.max(0, 90 - meta)}%"></span>${linea}</div></div><p>Piensa una pista que caiga en ese punto y dila en voz alta. Sin números ni las palabras de los extremos.</p>`, 'Ya he dado la pista');
     for (const p of r) {
-      await pasa(p, 'Coloca tu marca sin que la vean.');
-      await pide(`<h1>¿Dónde cae la pista?</h1><div class="dial">${polos}<div class="barra"><input type="range" min="0" max="100" value="50" aria-label="De ${a} a ${b}"></div></div>` + botones(boton('ok', 'Aquí')), { turno: p, al: () => { m[p.id] = +$('input').value; return 'ok'; } });
+      m[p.id] = Math.max(0, Math.min(100, +(await privado(p, `<h1>¿Dónde cae la pista?</h1><div class="dial">${polos}<div class="barra"><input type="range" min="0" max="100" value="50" aria-label="De ${a} a ${b}"></div></div>` + botones(boton('ok', 'Aquí')), { pasa: 'Coloca tu marca sin que la vean.' })).c[0] || 0));
     }
     const pt = p => { const d = Math.abs(m[p.id] - meta); return d <= 4 ? 3 : d <= 10 ? 2 : d <= 18 ? 1 : 0; };
     r.forEach(p => suma(p, pt(p))); suma(q, Math.max(...r.map(pt)));
@@ -388,7 +389,7 @@ const JUEGOS = [
   },
 },
 {
-  id: 'codigo', grupo: 'palabra', nombre: 'Código Secreto', icono: '🔐', min: 4, lema: 'Dos equipos, 25 palabras y un asesino.',
+  id: 'codigo', movil: LO_SUYO, grupo: 'palabra', nombre: 'Código Secreto', icono: '🔐', min: 4, lema: 'Dos equipos, 25 palabras y un asesino.',
   reglas: ['La tablet reparte dos equipos, rojo y azul. Cada uno tiene un jefe, el único que ve la clave.', 'El jefe da una palabra y un número: «mar, 2» son dos palabras de su equipo.', 'El equipo toca palabras. Si falla, pierde el turno. Puede tocar una más que el número.', 'Gana quien descubra todas las suyas. Tocar la negra pierde la partida.', 'Puntos: 2 para cada uno del equipo ganador.'],
   async ronda({ ps }) {
     const eq = [ps.filter((_, i) => i % 2 === 0), ps.filter((_, i) => i % 2)], NE = ['Rojo', 'Azul'];
@@ -400,16 +401,9 @@ const JUEGOS = [
     await di(`<h1>Equipos</h1>${[0, 1].map(e => `<p class="nota"><b>${NE[e]}</b>: ${lista(eq[e])}. Jefe: ${nom(eq[e][0])}</p>`).join('')}<p>Sentaos de forma que solo los jefes vean la clave cuando toque.</p>`, 'Empezar');
     let gana = null;
     while (gana === null) {
-      const jefe = eq[t][0]; await pasa(jefe, `Jefe del equipo ${NE[t].toLowerCase()}. Solo tú ves la clave.`);
-      let num = 1;
-      const pista = await pide(`<p><b>Equipo ${NE[t]}</b>: te quedan ${quedan(t)}. Rojo y azul son los equipos, la negra es el asesino.</p>${tab(true)}<input class="txt" maxlength="24" autocomplete="off" spellcheck="false" placeholder="Tu pista, una palabra"><div class="opciones">${[1, 2, 3, 4, 5].map(n => `<button class="chip ${n === 1 ? 'si' : ''}" data-v="n:${n}">${n}</button>`).join('')}</div><p class="error" role="alert"></p>` + botones(boton('ok', 'Dar la pista')), {
-        hoja: 'ancha', clase: 'secreta', turno: jefe, al: (v, b) => {
-          if (v.slice(0, 2) === 'n:') { num = +v.slice(2); $$('.chip').forEach(c => c.classList.toggle('si', c === b)); return undefined; }
-          const x = $('.txt').value.trim();
-          const e = !x ? 'Escribe una pista.' : /\s/.test(x) ? 'La pista es una sola palabra.' : pal.some((w, i) => !vis[i] && norma(w) === norma(x)) ? 'Esa palabra está en la mesa.' : '';
-          if (e) { $('.error').textContent = e; return undefined; } return x;
-        },
-      });
+      const jefe = eq[t][0], dada = await privado(jefe, `<p><b>Equipo ${NE[t]}</b>: te quedan ${quedan(t)}. Rojo y azul son los equipos, la negra es el asesino.</p>${tab(true)}<input class="txt" maxlength="24" autocomplete="off" spellcheck="false" placeholder="Tu pista, una palabra"><p>¿Para cuántas palabras vale? Toca el número y la pista queda dada.</p>` + botones(...[1, 2, 3, 4, 5].map(n => boton('n:' + n, n))), {
+        hoja: 'ancha', pasa: `Jefe del equipo ${NE[t].toLowerCase()}. Solo tú ves la clave.`, valida: (v, [x]) => !x ? 'Escribe una pista.' : /\s/.test(x) ? 'La pista es una sola palabra.' : pal.some((w, i) => !vis[i] && norma(w) === norma(x)) ? 'Esa palabra está en la mesa.' : '',
+      }), pista = dada.c[0].slice(0, 24), num = +dada.v.slice(2);
       let quedanToques = num + 1, sigue = true, primero = true;
       while (sigue && gana === null) {
         const v = await pide(`<p>Equipo <b>${NE[t]}</b> (${lista(eq[t].slice(1))}). Pista:</p><h1>${esc(pista)}, ${num}</h1>${tab(false)}<p>Rojo: quedan ${quedan(0)} · Azul: quedan ${quedan(1)} · Toques: ${quedanToques}</p>` + (primero ? '' : botones(boton('paso', 'Plantarse', 'suave'))), { hoja: 'ancha', turno: eq[t][1] || jefe });
@@ -458,13 +452,13 @@ const JUEGOS = [
   },
 },
 {
-  id: 'oculta', grupo: 'palabra', nombre: 'La Palabra Oculta', icono: '🎈', min: 2, lema: 'Letra a letra, antes de quedaros sin globos.',
+  id: 'oculta', movil: LO_SUYO, grupo: 'palabra', nombre: 'La Palabra Oculta', icono: '🎈', min: 2, lema: 'Letra a letra, antes de quedaros sin globos.',
   reglas: ['Uno escribe una palabra secreta, o deja que la ponga la tablet.', 'Los demás dicen una letra por turnos. Cada fallo explota un globo.', 'Puntos: 1 por cada letra acertada y 2 más por completar la palabra.', 'Si os quedáis sin globos, quien la escribió gana 3.'],
   opciones: [{ id: 'modo', nombre: 'La palabra la pone', def: 'jug', valores: [['jug', 'Un jugador'], ['auto', 'La tablet']] }],
   async ronda({ ps, o }) {
     let w, aut = null, r = ps;
     if (o.modo === 'auto') w = sacaPalabra('todas').w;
-    else { aut = ps[0]; r = ps.slice(1); await pasa(aut); w = await escribe(aut, '<h1>Escribe una palabra secreta</h1>', { max: 22, pista: 'Palabra o frase corta', valida: t => (t.match(/\p{L}/gu) || []).length < 3 ? 'Necesita al menos 3 letras.' : /^[\p{L} -]+$/u.test(t) ? '' : 'Solo letras y espacios.' }); await di('<h1>Palabra guardada</h1><p>Pon la tablet en el centro de la mesa.</p>'); }
+    else { aut = ps[0]; r = ps.slice(1); w = await escribe(aut, '<h1>Escribe una palabra secreta</h1>', { max: 22, pista: 'Palabra o frase corta', valida: t => (t.match(/\p{L}/gu) || []).length < 3 ? 'Necesita al menos 3 letras.' : /^[\p{L} -]+$/u.test(t) ? '' : 'Solo letras y espacios.' }); await di('<h1>Palabra guardada</h1><p>Pon la tablet en el centro de la mesa.</p>'); }
     const plano = c => c.toLowerCase().replace('ñ', '\u0001').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace('\u0001', 'ñ');
     const ls = Array.from(w).map(plano), abc = [...'abcdefghijklmnñopqrstuvwxyz'], dichas = []; let vidas = 7, i = 0;
     const hay = c => abc.indexOf(c) >= 0, falta = () => ls.some(c => hay(c) && dichas.indexOf(c) < 0);
@@ -480,7 +474,7 @@ const JUEGOS = [
 },
 /* ================= CHARLA ================= */
 {
-  id: 'trivia', grupo: 'charla', nombre: 'Trivial Familiar', icono: '🧠', min: 2, lema: 'Preguntas por turnos de ciencia, cine, deporte…',
+  id: 'trivia', movil: '¿Dónde contesta cada uno?', grupo: 'charla', nombre: 'Trivial Familiar', icono: '🧠', min: 2, lema: 'Preguntas por turnos de ciencia, cine, deporte…',
   reglas: ['Por turnos, cada uno contesta una pregunta con cuatro opciones.', 'La tablet se queda en el centro: leed en voz alta.', 'Puntos: 1 por acierto.'],
   opciones: [{ id: 'n', nombre: 'Preguntas por persona', def: '3', valores: [['2', '2'], ['3', '3'], ['5', '5']] }, { id: 'cat', nombre: 'Tema', def: 'todas', valores: [['todas', 'De todo']].concat(TRIVIA.map(t => t.c).filter((c, i, a) => a.indexOf(c) === i).map(c => [c, c])) }],
   async ronda({ ps, o }) {
@@ -488,7 +482,7 @@ const JUEGOS = [
     for (let k = 0; k < +o.n; k++) for (const p of ps) {
       const q = saca('trivia_' + o.cat, ban), r = baraja(q.r);
       const html = (v, fin) => `<p class="antes">${q.c} · Pregunta ${k + 1} de ${o.n} para ${nom(p)}</p><h1>${q.q}</h1><div class="opciones dos">${r.map((x, i) => `<button class="op ${fin ? (x === q.r[0] ? 'bien' : i === v ? 'mal' : '') : ''}" ${fin ? 'disabled' : ''} data-v="${i}">${x}</button>`).join('')}</div>`;
-      const v = +await pide(html(-1), { turno: p }), ok = r[v] === q.r[0];
+      const v = +await pide(html(-1), { turno: p, monta: (s, fin) => ofrece(p, html(-1), fin) }), ok = r[v] === q.r[0]; if (remoto(p)) ensena(p);
       if (ok) { suma(p, 1); sonBien(); } else sonMal();
       await di(html(v, true) + `<h2>${ok ? '¡Correcto!' : `Era: ${q.r[0]}`}</h2>`, 'Siguiente', { turno: p });
     }
@@ -496,27 +490,24 @@ const JUEGOS = [
   },
 },
 {
-  id: 'mentira', grupo: 'charla', nombre: 'Dos Verdades y una Mentira', icono: '🤥', min: 3, lema: '¿Cuánto os conocéis de verdad?',
+  id: 'mentira', movil: LO_SUYO, grupo: 'charla', nombre: 'Dos Verdades y una Mentira', icono: '🤥', min: 3, lema: '¿Cuánto os conocéis de verdad?',
   reglas: ['En tu turno escribes dos cosas verdaderas sobre ti y una mentira.', 'Los demás, por turnos, eligen cuál creen que es la mentira.', 'Puntos: 1 por cazar la mentira y 1 para el mentiroso por cada engañado.', 'En cada ronda le toca a una persona.'],
   async ronda({ ps }) {
-    const [q, ...r] = ps; await pasa(q, 'Te toca escribir.');
-    let f;
-    await pide(`<h1>Dos verdades y una mentira</h1>${['Una verdad', 'Otra verdad', 'La mentira'].map(t => `<input class="txt" maxlength="90" autocomplete="off" placeholder="${t}" aria-label="${t}">`).join('')}<p class="error" role="alert"></p>` + botones(boton('ok', 'Mezclar y enseñar')), {
-      clase: 'secreta', turno: q, al: () => { f = $$('.txt').map(x => x.value.trim()); if (f.some(x => !x)) { $('.error').textContent = 'Rellena las tres frases.'; return undefined; } return 'ok'; },
-    });
+    const [q, ...r] = ps;
+    const f = (await privado(q, `<h1>Dos verdades y una mentira</h1>${['Una verdad', 'Otra verdad', 'La mentira'].map(t => `<input class="txt" maxlength="90" autocomplete="off" placeholder="${t}" aria-label="${t}">`).join('')}` + botones(boton('ok', 'Mezclar y enseñar')), { pasa: 'Te toca escribir.', valida: (_, c) => c.length === 3 && c.every(Boolean) ? '' : 'Rellena las tres frases.' })).c;
     const m = baraja([0, 1, 2]), v = {};
-    for (const p of r) v[p.id] = m[await pide(`<p class="antes">Sobre ${nom(q)}. Contesta ${nom(p)}</p><h1>¿Cuál es la mentira?</h1><div class="opciones">${m.map((k, i) => `<button class="op" style="width:100%" data-v="${i}">${esc(f[k])}</button>`).join('')}</div>`, { turno: p })];
+    for (const p of r) { const h = `<p class="antes">Sobre ${nom(q)}. Contesta ${nom(p)}</p><h1>¿Cuál es la mentira?</h1><div class="opciones">${m.map((k, i) => `<button class="op" style="width:100%" data-v="${i}">${esc(f[k])}</button>`).join('')}</div>`; v[p.id] = m[await pide(h, { turno: p, monta: (s, fin) => ofrece(p, h, fin) })]; if (remoto(p)) ensena(p); }
     const ok = r.filter(p => v[p.id] === 2); ok.forEach(p => suma(p, 1)); suma(q, r.length - ok.length);
     return `<p>La mentira de ${nom(q)} era</p><h1>${esc(f[2])}</h1><p>${ok.length ? `La han cazado: ${lista(ok)}.` : 'No la ha cazado nadie.'}</p>`;
   },
 },
 {
-  id: 'probable', grupo: 'charla', nombre: '¿Quién es más probable…?', icono: '👉', min: 3, lema: 'Votad en secreto y a reír.',
+  id: 'probable', movil: '¿Dónde vota cada uno?', grupo: 'charla', nombre: '¿Quién es más probable…?', icono: '👉', min: 3, lema: 'Votad en secreto y a reír.',
   reglas: ['Sale una frase: ¿quién es más probable que…?', 'La tablet pasa y cada uno vota en secreto. Vale votarse a uno mismo.', 'Puntos: 1 para quienes coincidan con la mayoría.'],
   async ronda({ ps }) {
     const f = saca('probable', PROBABLE), v = {};
     await di(`<p>¿Quién es más probable que…</p><h1>${f}?</h1>`, 'Votar');
-    for (const p of ps) { await pasa(p, 'Tu voto es secreto.'); v[p.id] = await pide(`<h1>¿Quién es más probable que ${f}?</h1>${caras(ps)}`, { clase: 'secreta', turno: p }); }
+    for (const p of ps) { v[p.id] = (await privado(p, `<h1>¿Quién es más probable que ${f}?</h1>${caras(ps)}`, { pasa: 'Tu voto es secreto.' })).v; }
     const n = p => ps.filter(x => v[x.id] === p.id).length, mx = Math.max(...ps.map(n)), g = ps.filter(p => n(p) === mx);
     ps.forEach(p => { if (g.some(x => x.id === v[p.id])) suma(p, 1); });
     return `<p>Es más probable que ${f}</p><h1>${g.map(p => esc(p.nombre)).join(' y ')}</h1>${tabla(ps.filter(n), n)}`;

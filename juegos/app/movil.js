@@ -58,7 +58,7 @@ function porBluetooth(clave) {
 }
 {
   const clave = location.hash.slice(1);
-  cabecera('Mis cartas'); yoSoy = sessionStorage.getItem('yo');
+  cabecera('Mi pantalla'); yoSoy = sessionStorage.getItem('yo');
   if (clave.slice(0, 3) === 'bt.') porBluetooth(clave.slice(3)); else if (clave) porWifi(clave);
   else pide('<h1>Falta el código</h1><p>Vuelve a escanear el código QR de la tablet.</p>');
 }

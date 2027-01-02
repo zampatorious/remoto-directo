@@ -16,7 +16,7 @@ const conexion = p => Object.keys(moviles).find(c => moviles[c] === p.id);
 const enlazados = () => jugadores.filter(conexion);
 const envia = (c, m) => Nativo.envia(String(c), JSON.stringify(m));
 const listaJug = () => ({ t: 'jugadores', l: jugadores.map(p => ({ id: p.id, nombre: p.nombre, color: p.color })) });
-const ESPERA = { tit: 'Enlazado', sub: 'Tus cartas aparecerán aquí cuando empiece un juego de cartas.' };
+const ESPERA = { tit: 'Enlazado', sub: 'Aquí verás tus cartas, tu palabra o tu papel cuando te toque.' };
 
 function manda(p, v) {
   const s = JSON.stringify(v);
@@ -41,7 +41,7 @@ function delMovil(c, m) {
     envia(c, { t: 'vista', v: ultima[p.id] ? JSON.parse(ultima[p.id]) : ESPERA });
     if (pintaMoviles) pintaMoviles();
   } else if (m.t === 'toca' && oyente && moviles[c] === oyente.pid && m.n === oyente.n && oyente.val.indexOf(m.v) >= 0) {
-    const f = oyente.fin; oyente = null; f(m.v);
+    const f = oyente.fin; oyente = null; f(m.v, Array.isArray(m.c) ? m.c.slice(0, 5).map(x => String(x).replace(/[\u0000-\u001f]/g, ' ').slice(0, 90)) : []);
   }
 }
 
@@ -92,6 +92,45 @@ async function pideMano(p, v, mesa) {
   return pide(pintaVista(v), { clase: 'secreta', turno: p });
 }
 
+/* ---------- cualquier pantalla privada: palabras, papeles, votos, textos ---------- */
+const remoto = p => hayMoviles() && !!conexion(p) && lee('manos', 'tablet') === 'movil';
+const campos = () => $$('#stage input').map(x => x.value.trim());
+const valores = html => { const d = new DOMParser().parseFromString(html, 'text/html'); return $$('[data-v]:not([disabled])', d).map(b => b.dataset.v); };
+/* Enseña html solo a p, en su móvil o pasándole la tablet. Devuelve {v: lo que toca, c: lo que escribe}.
+   o.valida(v, c) puede devolver un error; o.pasa es el aviso al pasar la tablet; o.sin no la vuelve a pasar;
+   o.queda deja lo secreto a mano en el móvil hasta el final de la ronda. */
+async function privado(p, html, o) {
+  o = o || {};
+  const mal = (v, c) => (o.valida && o.valida(v, c)) || '';
+  for (let err = ''; remoto(p);) {
+    const n = ++numVista; let c = [];
+    manda(p, { n, tit: 'Te toca', h: html, err });
+    const v = await pide(`${ficha(p, 'grande')}<h1>📱 ${esc(p.nombre)}, mira tu móvil</h1><p>Si no te sale nada, puedes hacerlo aquí.</p>` + botones(boton('tablet:', 'Hacerlo en la tablet', 'suave')), { turno: p, monta: (s, fin) => { oyente = { pid: p.id, n, val: valores(html), fin: (x, t) => { c = t; fin(x); } }; } });
+    oyente = null;
+    if (v === 'tablet:') { manda(p, MIRA); break; }
+    err = mal(v, c); if (err) continue;
+    manda(p, o.queda ? Object.assign({}, MIRA, { h: `<details><summary>Ver otra vez lo mío</summary>${o.queda}</details>` }) : MIRA);
+    return { v, c };
+  }
+  if (!o.sin) await pasa(p, o.pasa);
+  let c = [];
+  const v = await pide(`${html}<p class="error" role="alert"></p>`, {
+    clase: 'secreta', turno: p, hoja: o.hoja,
+    monta: st => { const i = $$('.txt', st); if (i.length === 1) i[0].onkeydown = e => { if (e.key === 'Enter' && $('.bt', st)) $('.bt', st).click(); }; },
+    al: x => { c = campos(); const e = mal(x, c); if (e) { $('#stage .error').textContent = e; return undefined; } return x; },
+  });
+  return { v, c };
+}
+const MIRA = { tit: 'Mira la mesa', sub: 'Cuando te toque otra vez, saldrá aquí.' };
+/* Ofrece además en el móvil de p lo que ya se ve en la tablet; contesta quien toque primero. */
+function ofrece(p, html, fin) {
+  if (!remoto(p)) return;
+  const n = ++numVista; manda(p, { n, tit: 'Te toca', h: html });
+  oyente = { pid: p.id, n, val: valores(html), fin: v => fin(v) };
+}
+/* Enseña algo en el móvil de p sin esperar respuesta. */
+const ensena = (p, html) => manda(p, html ? { tit: 'Solo para ti', h: html } : MIRA);
+
 /* ---------- tablet: pantalla para enlazar ---------- */
 function dibujaQR(t) {
   const q = qrcode(0, 'M'); q.addData(t); q.make();
@@ -106,10 +145,10 @@ async function pantallaMoviles() {
   let via = lee('via', 'bt');
   const dir = l => `<b class="url">${l.map(esc).join(' o ')}</b>`;
   const propia = () => red
-    ? `<div class="pasos"><div><h2>1. Conéctate</h2>${dibujaQR(qrWifi(red))}<p>WiFi <b class="url">${esc(red.ssid)}</b><br>Contraseña <b class="url">${esc(red.clave)}</b></p></div><div><h2>2. Abre tus cartas</h2>${red.l.length ? `${dibujaQR(red.l[0])}<p>O escribe en el navegador<br>${dir(red.l)}</p>` : '<p class="nota">La señal está creada, pero falta la dirección. Toca «Actualizar».</p>'}</div></div><p>Escanea los dos códigos con la cámara, en orden, y elige tu nombre. Si el móvil avisa de que esta red no tiene internet, sigue conectado.</p>`
+    ? `<div class="pasos"><div><h2>1. Conéctate</h2>${dibujaQR(qrWifi(red))}<p>WiFi <b class="url">${esc(red.ssid)}</b><br>Contraseña <b class="url">${esc(red.clave)}</b></p></div><div><h2>2. Abre la página</h2>${red.l.length ? `${dibujaQR(red.l[0])}<p>O escribe en el navegador<br>${dir(red.l)}</p>` : '<p class="nota">La señal está creada, pero falta la dirección. Toca «Actualizar».</p>'}</div></div><p>Escanea los dos códigos con la cámara, en orden, y elige tu nombre. Si el móvil avisa de que esta red no tiene internet, sigue conectado.</p>`
     : `<p>La tablet crea una señal WiFi solo para jugar. No hace falta router ni internet, y en los móviles no se instala nada.</p>${avisoRed ? `<p class="nota" role="alert">${esc(avisoRed)}</p>` : ''}${botones(boton('crea', 'Crear la señal'))}`;
   const blue = () => azul
-    ? `<div class="pasos"><div><h2>1. Escanea</h2>${dibujaQR(azul.url)}</div><div><h2>2. Conéctate</h2><ol class="reglas"><li>Se abre una página en Chrome.</li><li>Toca <b>Conectar</b> y elige ${azul.nombre ? `<b class="url">${esc(azul.nombre)}</b>` : 'la tablet'}.</li><li>Elige tu nombre y te salen tus cartas.</li></ol></div></div><p>Solo la primera vez, cada móvil necesita internet para abrir la página. En iPhone usa «La tablet crea la señal».</p>`
+    ? `<div class="pasos"><div><h2>1. Escanea</h2>${dibujaQR(azul.url)}</div><div><h2>2. Conéctate</h2><ol class="reglas"><li>Se abre una página en Chrome.</li><li>Toca <b>Conectar</b> y elige ${azul.nombre ? `<b class="url">${esc(azul.nombre)}</b>` : 'la tablet'}.</li><li>Elige tu nombre y listo: ahí verás lo tuyo.</li></ol></div></div><p>Solo la primera vez, cada móvil necesita internet para abrir la página. En iPhone usa «La tablet crea la señal».</p>`
     : `<p>Los móviles Android se conectan a la tablet como a unos auriculares, sin WiFi y sin instalar nada. En iPhone usa «La tablet crea la señal».</p>${avisoBt ? `<p class="nota" role="alert">${esc(avisoBt)}</p>` : ''}${botones(boton('emite', 'Emitir por Bluetooth'))}`;
   const casa = () => !urls ? '<p>Preparando el código…</p>' : urls.length
     ? `<div class="union">${dibujaQR(urls[0])}<ol class="reglas"><li>Conecta el móvil a la misma WiFi que la tablet.</li><li>Abre la cámara y apunta al código.</li><li>Elige tu nombre.</li></ol></div><p>O escribe en el navegador ${dir(urls)}</p>`
@@ -118,7 +157,7 @@ async function pantallaMoviles() {
     `<ul class="lista">${jugadores.map(p => `<li>${ficha(p)}<span>${esc(p.nombre)}</span><b>${conexion(p) ? '📱 Enlazado' : '—'}</b></li>`).join('')}</ul>`;
   const pide1 = () => { if (via === 'casa') Nativo.wifi(); else if (red) Nativo.zona(); };
   const chip = (v, t) => `<button class="chip ${via === v ? 'si' : ''}" data-v="via:${v}">${t}</button>`;
-  await pide(`<h1>Cada uno con sus cartas</h1><div class="opciones">${chip('bt', 'Bluetooth')}${chip('zona', 'La tablet crea la señal')}${chip('casa', 'Usar la WiFi actual')}</div><div id="union"></div>` + botones(boton('ok', 'Volver'), boton('otra', 'Actualizar', 'suave')), {
+  await pide(`<h1>Cada uno en su móvil</h1><div class="opciones">${chip('bt', 'Bluetooth')}${chip('zona', 'La tablet crea la señal')}${chip('casa', 'Usar la WiFi actual')}</div><div id="union"></div>` + botones(boton('ok', 'Volver'), boton('otra', 'Actualizar', 'suave')), {
     hoja: 'ancha',
     monta: () => { pintaMoviles = () => { const d = $('#union'); if (d) d.innerHTML = cuerpo(); }; pintaMoviles(); pide1(); },
     al: (v, b) => {
@@ -139,9 +178,21 @@ function pantallaNombre(l) {
   pide(`<h1>¿Quién eres?</h1><div class="opciones">${l.map((p, i) => `<button class="op jug" data-v="${i}">${ficha(p)}${esc(p.nombre)}</button>`).join('')}</div>`)
     .then(v => { yoSoy = l[+v].id; try { sessionStorage.setItem('yo', yoSoy); } catch (e) { /* sin almacenamiento */ } envia(0, { t: 'soy', p: yoSoy }); });
 }
+/* Lo que llega de la tablet se limpia: solo texto, botones y casillas, nunca código ni direcciones. */
+function limpio(html) {
+  const ETIQ = 'P,B,EM,H1,H2,DIV,SPAN,UL,OL,LI,BR,BUTTON,INPUT,DETAILS,SUMMARY'.split(','), ATR = 'class,data-v,disabled,maxlength,placeholder,aria-label,aria-pressed,min,max,value,autocomplete,spellcheck,role'.split(',');
+  const d = new DOMParser().parseFromString(String(html), 'text/html');
+  $$('*', d.body).forEach(e => {
+    if (ETIQ.indexOf(e.tagName) < 0) return e.remove();
+    Array.from(e.attributes).forEach(a => { if (ATR.indexOf(a.name) < 0 && !(a.name === 'type' && a.value === 'range') && !(a.name === 'style' && /^[-\w:;#%., ]*$/.test(a.value))) e.removeAttribute(a.name); });
+  });
+  return d.body.innerHTML;
+}
 function pantallaVista(v) {
-  pide(pintaVista(v), { clase: 'secreta' }).then(k => {
-    envia(0, { t: 'toca', n: v.n, v: k });
+  let c = [];
+  const html = v.h === undefined ? pintaVista(v) : (v.sub ? pintaVista(v) : '') + limpio(v.h) + `<p class="error" role="alert">${esc(v.err || '')}</p>`;
+  pide(html, { clase: 'secreta', al: k => { c = campos(); return k; } }).then(k => {
+    envia(0, { t: 'toca', n: v.n, v: k, c });
     pide('<h1>Enviado</h1><p>Mira la mesa.</p>', { clase: 'secreta' });
   });
 }

@@ -166,3 +166,4 @@ button.poker b+i{align-self:flex-end;margin-top:auto;font-size:2em}.col .poker{p
 .mano button.naipe{transition:transform .15s;box-shadow:0 6px 12px #0003}
 @media(prefers-reduced-motion:reduce){.naipe,.parejas .ab{animation:none!important}}
 .tapete .naipe.mazo{box-shadow:0 var(--g) 0 #cfd3e6,0 calc(var(--g) + 1px) 0 #8b90ad,0 calc(var(--g) + 9px) 12px #0004;transform:translateY(calc(var(--g)*-1))}
+@media (max-width:520px){.clave button{font-size:.62rem;padding:2px;hyphens:auto;letter-spacing:-.02em}}

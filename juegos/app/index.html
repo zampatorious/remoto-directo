@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#123f35">
 <title>Juegos en familia</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icono.png">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -13,6 +15,7 @@
 <footer id="strip"></footer>
 <div id="modal" hidden></div>
 <script src="data.js"></script>
+<script src="mas.js"></script>
 <script src="motor.js"></script>
 <script src="qrcode.js"></script>
 <script src="enlace.js"></script>
@@ -23,6 +26,6 @@
 <script src="parchis.js"></script>
 <script src="magnate.js"></script>
 <script src="cartas.js"></script>
-<script>inicio();</script>
+<script>inicio(); if (!window.Nativo && location.protocol === 'https:' && navigator.serviceWorker) navigator.serviceWorker.register('movil-sw.js');</script>
 </body>
 </html>
