@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/raiz"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:fillViewport="true">
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+            <LinearLayout
+                android:id="@+id/contenido"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="24dp">
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/puente_titulo"
+                    android:textColor="@color/texto"
+                    android:textSize="24sp"
+                    android:textStyle="bold" />
+                <TextView
+                    style="@style/Paso"
+                    android:text="@string/paso1" />
+                <Button
+                    android:id="@+id/abrirAjustes"
+                    style="@style/Boton.Texto"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="0dp"
+                    android:text="@string/abrir_ajustes" />
+                <Button
+                    android:id="@+id/crearWifi"
+                    style="@style/Boton.Texto"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:text="@string/wifi_crear" />
+                <TextView
+                    android:id="@+id/datosWifi"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:accessibilityLiveRegion="polite"
+                    android:textColor="@color/suave"
+                    android:textSize="15sp"
+                    android:textIsSelectable="true" />
+                <TextView
+                    style="@style/Paso"
+                    android:text="@string/paso2" />
+                <Button
+                    android:id="@+id/comprobar"
+                    style="@style/Boton.Texto"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="0dp"
+                    android:text="@string/comprobar" />
+                <TextView
+                    android:id="@+id/resultado"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:accessibilityLiveRegion="polite"
+                    android:textColor="@color/suave"
+                    android:textSize="15sp" />
+                <TextView
+                    style="@style/Paso"
+                    android:text="@string/paso3" />
+                <Button
+                    android:id="@+id/alternar"
+                    style="@style/Boton.Principal"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="0dp"
+                    android:text="@string/puente_empezar" />
+                <TextView
+                    android:id="@+id/estadoPuente"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:accessibilityLiveRegion="polite"
+                    android:textColor="@color/suave"
+                    android:textSize="15sp" />
+            </LinearLayout>
+        </FrameLayout>
+    </ScrollView>
+</FrameLayout>
