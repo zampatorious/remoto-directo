@@ -1,7 +1,7 @@
 // Comprueba las reglas de los juegos de tablero y cartas sin pantalla. Uso: node juegos/test/reglas.js
 const fs = require('fs'), path = require('path'), assert = require('assert');
 const app = f => fs.readFileSync(path.join(__dirname, '../app', f), 'utf8');
-const { Ajedrez: A, Parchis: P, Brisca: B, Solitario: S, Magnate: M, baraja } = new Function('window', 'localStorage', 'document', ['motor.js', 'enlace.js', 'juegos.js', 'ajedrez.js', 'parchis.js', 'magnate.js', 'cartas.js'].map((f, i) => i === 2 ? app('data.js') + app(f) : app(f)).join('\n') + '\nreturn {Ajedrez,Parchis,Brisca,Solitario,Magnate,baraja};')({}, { getItem: () => null }, {});
+const { Ajedrez: A, Parchis: P, Brisca: B, Solitario: S, Magnate: M, baraja } = new Function('window', 'localStorage', 'document', ['motor.js', 'enlace.js', 'trivial.js', 'juegos.js', 'ajedrez.js', 'parchis.js', 'magnate.js', 'cartas.js'].map((f, i) => i === 2 ? app('data.js') + app('mas.js') + app('trivia/indice.js') + app(f) : app(f)).join('\n') + '\nreturn {Ajedrez,Parchis,Brisca,Solitario,Magnate,baraja};')({}, { getItem: () => null }, {});
 const perft = (e, n) => { const l = A.legales(e); return n === 1 ? l.length : l.reduce((s, m) => s + perft(A.mueve(e, m), n - 1), 0); };
 for (const [f, n, t] of [['rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -', 4, 197281], ['r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq -', 3, 97862], ['8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - -', 4, 43238], ['r3k2r/Pppp1ppp/1b3nbN/nP6/BBP1P3/q4N2/Pp1P2PP/R2Q1RK1 w kq -', 3, 9467], ['rnbq1k1r/pp1Pbppp/2p5/8/2B5/8/PPP1NnPP/RNBQK2R w KQ -', 3, 62379]]) assert.equal(perft(A.lee(f), n), t, f);
 assert.equal(A.final(A.lee('rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR w KQkq -')), 'mate');

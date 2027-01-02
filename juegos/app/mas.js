@@ -39,3 +39,142 @@
 
   suma(BOMBA, `Animales marinos|Aves|Insectos|Animales de la selva|Razas de perro|Cosas verdes|Cosas amarillas|Cosas azules|Cosas blancas|Cosas negras|Cosas frías|Cosas calientes|Cosas que pinchan|Cosas blandas|Cosas duras|Cosas pegajosas|Cosas de cristal|Cosas de madera|Cosas de metal|Cosas con ruedas|Cosas con botones|Cosas con pilas|Cosas que se enchufan|Cosas que se abren y se cierran|Cosas que se inflan|Cosas que hacen ruido|Cosas que huelen bien|Cosas que huelen mal|Cosas que brillan|Cosas que flotan|Cosas que caben en un bolsillo|Cosas que se rompen|Cosas que se pierden|Cosas que se regalan|Cosas que se coleccionan|Cosas que se ponen en la cabeza|Cosas que se ponen en los pies|Cosas que se llevan en una maleta|Cosas que hay en una cocina|Cosas que hay en un salón|Cosas que hay en un garaje|Cosas que hay en un parque|Cosas que hay en un hospital|Cosas que hay en un avión|Cosas que hay en un circo|Cosas que hay en una granja|Cosas que hay en un supermercado|Cosas que hay en el cielo|Cosas que hay en el mar|Cosas que hay en un castillo|Cosas que hay en un estuche|Cosas de Navidad|Cosas de verano|Cosas de invierno|Cosas de un cumpleaños|Cosas de piratas|Cosas de brujas|Cosas del espacio|Cosas de la prehistoria|Postres|Bebidas|Sabores de helado|Ingredientes de pizza|Tipos de queso|Platos de pasta|Platos típicos de España|Cosas que se untan|Cosas que se fríen|Cosas que se comen con las manos|Dulces y chucherías|Pescados y mariscos|Frutos secos|Especias y salsas|Países de América|Países de África|Países de Asia|Capitales de Europa|Comunidades y provincias de España|Ríos|Montañas|Islas|Planetas y cosas del espacio|Idiomas|Monedas del mundo|Equipos de fútbol|Futbolistas|Deportes de agua|Deportes de invierno|Deportes sin pelota|Juegos de mesa|Juegos de patio|Videojuegos|Superhéroes|Villanos|Princesas y príncipes|Personajes de Disney|Series de televisión|Películas de miedo|Dibujos animados antiguos|Cantantes españoles|Grupos de música|Canciones infantiles|Estilos de baile|Libros y cuentos|Escritores|Pintores|Inventos|Herramientas|Muebles|Electrodomésticos|Prendas de ropa|Marcas de ropa|Marcas de comida|Tiendas|Aplicaciones del móvil|Medios de transporte|Asignaturas del colegio|Nombres que empiezan por A|Nombres que empiezan por J|Nombres que empiezan por L|Nombres de cuatro letras|Apellidos|Palabras que empiezan por CH|Palabras que empiezan por Z|Palabras que empiezan por K|Palabras que contienen «SOL»|Palabras que contienen «MAR»|Palabras que contienen «PLA»|Palabras que contienen «TOR»|Palabras que contienen «BRA»|Palabras que contienen «CO»|Palabras que acaban en ÓN|Palabras que acaban en DAD|Palabras que acaban en AJE|Palabras que riman con ratón|Palabras que riman con camisa|Palabras que riman con casa|Verbos que se hacen en la cama|Verbos que se hacen en el agua|Excusas para llegar tarde|Motivos para llorar|Maneras de saludar|Maneras de ir al cole o al trabajo|Cosas que dice un abuelo|Cosas que dice un profesor|Cosas que se hacen en vacaciones|Cosas que no se hacen en la mesa|Cosas que molestan en el cine|Oficios con uniforme|Oficios peligrosos|Oficios que empiezan por P|Flores y plantas|Árboles|Números primos|Múltiplos de 7|Huesos y músculos|Enfermedades y dolores|Emociones|Insultos inventados|Apodos cariñosos`.split('|'));
 })();
+/* Preguntas fáciles escritas a mano: salen mezcladas en los niveles Fácil y Normal. */
+`Ciencia|¿Qué planeta es famoso por sus anillos?|Saturno|Marte|Venus|Mercurio
+Ciencia|¿A qué planeta llaman el planeta rojo?|Marte|Júpiter|Neptuno|Venus
+Ciencia|¿En qué se convierte el agua cuando se congela?|Hielo|Vapor|Nube|Sal
+Ciencia|¿Cuántos sentidos tradicionales tenemos?|5|4|6|8
+Ciencia|¿Con qué órgano pensamos?|El cerebro|El corazón|El estómago|El pulmón
+Ciencia|¿Qué satélite gira alrededor de la Tierra?|La Luna|Marte|El Sol|Venus
+Ciencia|¿Qué necesita una planta para fabricar su alimento?|Luz del sol|Oscuridad|Sal|Arena
+Ciencia|¿Qué metal es líquido a temperatura ambiente?|El mercurio|El hierro|El cobre|El oro
+Ciencia|¿De qué está hecho un diamante?|Carbono|Hierro|Plata|Azufre
+Ciencia|¿Cuánto tarda la Tierra en dar una vuelta al Sol?|Un año|Un día|Un mes|Una semana
+Ciencia|¿Cuánto tarda la Tierra en girar sobre sí misma?|Un día|Un año|Una hora|Un mes
+Ciencia|¿Qué instrumento sirve para ver las estrellas de cerca?|El telescopio|El microscopio|El termómetro|La brújula
+Ciencia|¿Qué mide un termómetro?|La temperatura|El peso|La altura|La velocidad
+Ciencia|¿Cómo se llama el hueso de la cabeza?|El cráneo|El fémur|La tibia|La costilla
+Ciencia|¿Dónde están los molares?|En la boca|En el pie|En la mano|En la oreja
+Ciencia|¿Cuál es el hueso más largo del cuerpo?|El fémur|El húmero|La tibia|El radio
+Ciencia|¿Qué vitamina abunda en las naranjas?|La vitamina C|La vitamina D|La vitamina K|La vitamina B12
+Ciencia|¿Cuántos planetas tiene el sistema solar?|8|7|10|12
+Ciencia|¿Qué estudia un geólogo?|Las rocas y la Tierra|Los animales|Las estrellas|Los números
+Ciencia|¿Qué viaja más rápido?|La luz|El sonido|Un avión|Un cohete
+Animales|¿Qué animal dice «muu»?|La vaca|La oveja|El cerdo|El gallo
+Animales|¿Cómo se llama la casa de las abejas?|Colmena|Madriguera|Nido|Establo
+Animales|¿En qué se convierte una oruga?|En mariposa|En araña|En abeja|En hormiga
+Animales|¿En qué se convierte un renacuajo?|En rana|En pez|En lagarto|En tortuga
+Animales|¿Cuál es el animal más alto?|La jirafa|El elefante|El camello|El oso
+Animales|¿Cuántas patas tiene un insecto?|6|8|4|10
+Animales|¿Qué animal lleva su casa a cuestas?|El caracol|El conejo|El erizo|El pato
+Animales|¿Cómo se llama la cría del caballo?|Potro|Ternero|Cachorro|Pollito
+Animales|¿Cómo se llama la cría de la oveja?|Cordero|Cabrito|Potro|Lechón
+Animales|¿Qué mamífero puede volar?|El murciélago|La ardilla|El ratón|El castor
+Animales|¿Dónde guarda el canguro a su cría?|En una bolsa|En la boca|En un nido|En la cola
+Animales|¿Qué animal cambia de color?|El camaleón|El elefante|El caballo|La gallina
+Animales|¿Dónde viven los osos polares?|En el Ártico|En la Antártida|En África|En Australia
+Animales|¿Dónde viven los canguros en libertad?|En Australia|En África|En Europa|En Canadá
+Animales|¿Qué ave no puede volar?|El pingüino|El águila|La paloma|El búho
+Animales|¿Cuántos brazos tiene un pulpo?|8|6|10|5
+Animales|¿Qué animal hace telas para cazar?|La araña|La mosca|El grillo|La hormiga
+Animales|¿Cómo se llama el sonido del lobo?|Aullido|Relincho|Maullido|Graznido
+Animales|¿Cuántas jorobas tiene un camello bactriano?|2|1|3|4
+Animales|¿Qué come el koala?|Hojas de eucalipto|Bambú|Peces|Semillas
+Geografía|¿Cuál es la capital de España?|Madrid|Barcelona|Sevilla|Valencia
+Geografía|¿Cuál es la capital de Italia?|Roma|Milán|Venecia|Nápoles
+Geografía|¿Cuál es la capital de Alemania?|Berlín|Múnich|Hamburgo|Viena
+Geografía|¿En qué ciudad está la Torre Eiffel?|París|Londres|Roma|Berlín
+Geografía|¿En qué ciudad está la Sagrada Familia?|Barcelona|Madrid|Sevilla|Bilbao
+Geografía|¿En qué ciudad está la Alhambra?|Granada|Córdoba|Sevilla|Málaga
+Geografía|¿En qué ciudad está el Coliseo?|Roma|Atenas|París|Milán
+Geografía|¿En qué ciudad está el Big Ben?|Londres|Dublín|París|Nueva York
+Geografía|¿En qué ciudad está la Estatua de la Libertad?|Nueva York|Washington|Los Ángeles|Londres
+Geografía|¿En qué país está la Gran Muralla?|China|Japón|India|Mongolia
+Geografía|¿En qué país está Machu Picchu?|Perú|México|Chile|Bolivia
+Geografía|¿Qué río pasa por Sevilla?|El Guadalquivir|El Ebro|El Tajo|El Duero
+Geografía|¿Cuántas provincias tiene España?|50|17|42|60
+Geografía|¿Cuál de estas es una isla de Canarias?|Lanzarote|Ibiza|Menorca|Formentera
+Geografía|¿Cuál de estas es una isla de Baleares?|Menorca|La Palma|El Hierro|La Gomera
+Geografía|¿Qué idioma se habla en Brasil?|Portugués|Español|Francés|Inglés
+Geografía|¿Qué desierto es el mayor de África?|El Sáhara|El Gobi|El Atacama|El Kalahari
+Geografía|¿Qué mar baña la costa de Valencia?|El Mediterráneo|El Cantábrico|El Báltico|El Rojo
+Geografía|¿Hacia dónde apunta una brújula?|Al norte|Al sur|Al este|Al oeste
+Geografía|¿Por dónde sale el Sol?|Por el este|Por el oeste|Por el norte|Por el sur
+Historia|¿Quién fue el primer hombre en pisar la Luna?|Neil Armstrong|Yuri Gagarin|Buzz Aldrin|Cristóbal Colón
+Historia|¿Quiénes construyeron las pirámides de Guiza?|Los egipcios|Los romanos|Los vikingos|Los griegos
+Historia|¿Cómo se llamaban los barcos de Colón?|La Pinta, la Niña y la Santa María|La Perla, la Rosa y la Flor|La Reina, la Dama y la Luna|El Sol, la Luna y el Mar
+Historia|¿Qué emperador francés fue desterrado a Santa Elena?|Napoleón|Luis XIV|Carlomagno|Robespierre
+Historia|¿Dónde luchaban los gladiadores?|En el anfiteatro|En el teatro|En las termas|En el acueducto
+Historia|¿De dónde eran los vikingos?|De Escandinavia|De Italia|De Egipto|De China
+Historia|¿Qué escribían los antiguos egipcios?|Jeroglíficos|Letras góticas|Números romanos|Braille
+Historia|¿En qué siglo estamos?|En el XXI|En el XX|En el XIX|En el XXII
+Historia|¿Cuántos años tiene un siglo?|100|10|50|1000
+Historia|¿Qué muro cayó en 1989?|El de Berlín|El de Adriano|La Gran Muralla|El de Londres
+Historia|¿Quién inventó la imprenta de tipos móviles en Europa?|Gutenberg|Edison|Newton|Leonardo da Vinci
+Historia|¿Qué barco se hundió en 1912 tras chocar con un iceberg?|El Titanic|El Lusitania|El Bismarck|La Victoria
+Historia|¿Qué pueblo construyó el acueducto de Segovia?|Los romanos|Los árabes|Los visigodos|Los griegos
+Historia|¿Qué reina fue famosa en el antiguo Egipto?|Cleopatra|Isabel I|Victoria|Juana de Arco
+Arte y cultura|¿Quién escribió «Don Quijote de la Mancha»?|Cervantes|Lope de Vega|Quevedo|Lorca
+Arte y cultura|¿Quién pintó «La Gioconda»?|Leonardo da Vinci|Picasso|Goya|Dalí
+Arte y cultura|¿Quién pintó el «Guernica»?|Picasso|Dalí|Miró|Velázquez
+Arte y cultura|¿Quién pintó «Las meninas»?|Velázquez|Goya|El Greco|Murillo
+Arte y cultura|¿Quién diseñó la Sagrada Familia?|Gaudí|Calatrava|Dalí|Picasso
+Arte y cultura|¿Cuántas cuerdas tiene una guitarra española?|6|4|5|8
+Arte y cultura|¿Qué sale de mezclar azul y amarillo?|Verde|Naranja|Morado|Marrón
+Arte y cultura|¿Qué sale de mezclar rojo y amarillo?|Naranja|Verde|Morado|Rosa
+Arte y cultura|¿Qué sale de mezclar rojo y azul?|Morado|Verde|Naranja|Gris
+Arte y cultura|¿Cuántas notas musicales hay, de do a si?|7|5|8|10
+Arte y cultura|¿Qué instrumento tiene teclas blancas y negras?|El piano|El violín|La flauta|El tambor
+Arte y cultura|¿Quién escribió «Romeo y Julieta»?|Shakespeare|Cervantes|Julio Verne|Dante
+Arte y cultura|¿A quién le crece la nariz cuando miente?|A Pinocho|A Peter Pan|A Aladino|A Pulgarcito
+Arte y cultura|¿Qué pierde Cenicienta al salir del baile?|Un zapato|Un anillo|Una corona|Un guante
+Arte y cultura|¿En qué museo están «Las meninas»?|El Prado|El Louvre|El Guggenheim|El Thyssen
+Cine y tele|¿Cómo se llama el muñeco de nieve de «Frozen»?|Olaf|Sven|Kristoff|Hans
+Cine y tele|¿Qué es Nemo?|Un pez payaso|Un delfín|Un tiburón|Una tortuga
+Cine y tele|¿Cómo se llama el vaquero de «Toy Story»?|Woody|Buzz|Rex|Jessie
+Cine y tele|¿De qué color son los Minions?|Amarillos|Azules|Verdes|Rojos
+Cine y tele|¿De qué color son los Pitufos?|Azules|Verdes|Amarillos|Morados
+Cine y tele|¿Quién vive en una piña debajo del mar?|Bob Esponja|Patricio|Nemo|Ariel
+Cine y tele|¿Cómo se llama el padre de Simba?|Mufasa|Scar|Timón|Rafiki
+Cine y tele|¿Cómo se llama el burro de Shrek?|Asno|Gato|Fiona|Dragón
+Cine y tele|¿A qué colegio va Harry Potter?|Hogwarts|Narnia|Mordor|Camelot
+Cine y tele|¿Quién es la pareja de Mickey Mouse?|Minnie|Daisy|Clarabella|Wendy
+Cine y tele|¿Qué superhéroe trepa por las paredes?|Spiderman|Batman|Hulk|Thor
+Cine y tele|¿De qué color se pone Hulk?|Verde|Azul|Rojo|Gris
+Cine y tele|¿En qué ciudad viven los Simpson?|Springfield|Gotham|Nueva York|Quahog
+Cine y tele|¿Qué tipo de animal es Peppa Pig?|Una cerdita|Una perrita|Una ratona|Una coneja
+Cine y tele|¿Cómo se llama el oso amigo de Mowgli?|Baloo|Bagheera|Kaa|Shere Khan
+Deportes|¿Cuántos jugadores por equipo empiezan un partido de fútbol?|11|10|9|12
+Deportes|¿Qué tarjeta expulsa a un futbolista?|La roja|La amarilla|La azul|La verde
+Deportes|¿Cada cuántos años son los Juegos Olímpicos de verano?|4|2|3|5
+Deportes|¿Cuántos aros tiene la bandera olímpica?|5|4|6|7
+Deportes|¿En qué deporte destacó Rafa Nadal?|Tenis|Fútbol|Golf|Ciclismo
+Deportes|¿En qué deporte destacó Pau Gasol?|Baloncesto|Balonmano|Fútbol|Tenis
+Deportes|¿Cómo se llama tirar todos los bolos de una vez?|Pleno|Gol|Canasta|Ace
+Deportes|¿Qué medalla se lleva quien queda segundo?|Plata|Oro|Bronce|Cobre
+Deportes|¿En qué deporte se usa un kimono y un tatami?|Judo|Boxeo|Esgrima|Remo
+Deportes|¿Qué deporte se juega con raqueta y pared de cristal?|Pádel|Golf|Rugby|Polo
+Deportes|¿Cuántos kilómetros tiene una maratón, más o menos?|42|21|10|100
+Deportes|¿Cuántos puntos vale un tiro libre en baloncesto?|1|2|3|4
+Deportes|¿Qué selección ganó el Mundial de fútbol de 2010?|España|Países Bajos|Brasil|Alemania
+Deportes|¿En qué deporte se lanza un disco sobre hielo con un palo?|Hockey|Polo|Béisbol|Cricket
+Deportes|¿Cuántos jugadores por equipo hay en pista en voleibol?|6|5|7|11
+Comida|¿De qué se hacen las palomitas?|Maíz|Arroz|Trigo|Avena
+Comida|¿De qué se hace el queso?|De leche|De harina|De huevo|De aceite
+Comida|¿De qué país es típica la pizza?|Italia|Francia|Grecia|Alemania
+Comida|¿De qué país son típicos los tacos?|México|España|Italia|Turquía
+Comida|¿De qué ciudad es típica la paella?|Valencia|Bilbao|Madrid|Santiago
+Comida|¿Con qué fruto seco se hace el turrón?|Almendra|Pistacho|Nuez|Pipas
+Comida|¿Qué lleva siempre una tortilla de patatas?|Huevo|Leche|Harina|Queso
+Comida|¿De qué se saca el chocolate?|Del cacao|Del café|De la vainilla|De la avellana
+Comida|¿De qué se saca el aceite de oliva?|De las aceitunas|De las pipas|Del maíz|De las nueces
+Comida|¿Qué fruta es amarilla por fuera y hay que pelar?|El plátano|La fresa|La cereza|La uva
+Comida|¿Qué se come en Nochevieja con las campanadas?|Uvas|Cerezas|Aceitunas|Nueces
+Comida|¿Qué verdura hace llorar al cortarla?|La cebolla|La zanahoria|El pepino|La lechuga
+Comida|¿De qué color es el interior del aguacate maduro?|Verde|Rojo|Azul|Morado
+Comida|¿Qué animal pone los huevos que más comemos?|La gallina|La pata|La oca|La codorniz
+Comida|¿De dónde es típica la fabada?|Asturias|Andalucía|Murcia|Canarias
+Comida|¿De dónde es típico el salmorejo?|Córdoba|Bilbao|Zaragoza|Santander
+Comida|¿Qué es el gazpacho?|Una sopa fría|Un postre|Un pescado|Un queso
+Comida|¿Qué legumbre es redonda y verde?|El guisante|El garbanzo|La lenteja|La alubia
+Comida|¿Con qué se hace el pan normalmente, además de harina?|Agua y levadura|Leche y azúcar|Huevo y aceite|Arroz y sal`.split('\n').forEach(l => { const p = l.split('|'); if (!TRIVIA.some(t => t.q === p[1])) TRIVIA.push({ c: p[0], q: p[1], r: p.slice(2) }); });

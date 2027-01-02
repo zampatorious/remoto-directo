@@ -476,15 +476,16 @@ const JUEGOS = [
 {
   id: 'trivia', movil: '¿Dónde contesta cada uno?', grupo: 'charla', nombre: 'Trivial Familiar', icono: '🧠', min: 2, lema: 'Preguntas por turnos de ciencia, cine, deporte…',
   reglas: ['Por turnos, cada uno contesta una pregunta con cuatro opciones.', 'La tablet se queda en el centro: leed en voz alta.', 'Puntos: 1 por acierto.'],
-  opciones: [{ id: 'n', nombre: 'Preguntas por persona', def: '3', valores: [['2', '2'], ['3', '3'], ['5', '5']] }, { id: 'cat', nombre: 'Tema', def: 'todas', valores: [['todas', 'De todo']].concat(TRIVIA.map(t => t.c).filter((c, i, a) => a.indexOf(c) === i).map(c => [c, c])) }],
+  opciones: [{ id: 'n', nombre: 'Preguntas por persona', def: '3', valores: [['2', '2'], ['3', '3'], ['5', '5'], ['10', '10']] },
+    { id: 'niv', nombre: 'Nivel', def: 'facil', valores: [['facil', 'Fácil'], ['normal', 'Normal'], ['dificil', 'Difícil']] },
+    { id: 'cat', nombre: 'Tema', def: 'todas', valores: [['todas', 'De todo']].concat(TRIVIA_INDICE.map(t => [t.id, t.c])) }],
   async ronda({ ps, o }) {
-    const ban = o.cat === 'todas' ? TRIVIA : TRIVIA.filter(t => t.c === o.cat);
     for (let k = 0; k < +o.n; k++) for (const p of ps) {
-      const q = saca('trivia_' + o.cat, ban), r = baraja(q.r);
-      const html = (v, fin) => `<p class="antes">${q.c} · Pregunta ${k + 1} de ${o.n} para ${nom(p)}</p><h1>${q.q}</h1><div class="opciones dos">${r.map((x, i) => `<button class="op ${fin ? (x === q.r[0] ? 'bien' : i === v ? 'mal' : '') : ''}" ${fin ? 'disabled' : ''} data-v="${i}">${x}</button>`).join('')}</div>`;
+      const q = await preguntaTrivia(o.cat, o.niv), r = baraja(q.r);
+      const html = (v, fin) => `<p class="antes">${q.c} · Pregunta ${k + 1} de ${o.n} para ${nom(p)}</p><h1>${esc(q.q)}</h1><div class="opciones dos">${r.map((x, i) => `<button class="op ${fin ? (x === q.r[0] ? 'bien' : i === v ? 'mal' : '') : ''}" ${fin ? 'disabled' : ''} data-v="${i}">${esc(x)}</button>`).join('')}</div>`;
       const v = +await pide(html(-1), { turno: p, monta: (s, fin) => ofrece(p, html(-1), fin) }), ok = r[v] === q.r[0]; if (remoto(p)) ensena(p);
       if (ok) { suma(p, 1); sonBien(); } else sonMal();
-      await di(html(v, true) + `<h2>${ok ? '¡Correcto!' : `Era: ${q.r[0]}`}</h2>`, 'Siguiente', { turno: p });
+      await di(html(v, true) + `<h2>${ok ? '¡Correcto!' : `Era: ${esc(q.r[0])}`}</h2>`, 'Siguiente', { turno: p });
     }
     return '<h1>Fin de las preguntas</h1>';
   },
